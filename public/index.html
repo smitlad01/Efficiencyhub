@@ -4,48 +4,58 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>KINETIC // OS SysGovernor</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet">
+    <title>EfficiencyHub // Process Governor</title>
     <style>
         :root {
-            --surface-ground: #07080b;
-            --surface-panel: #0e1117;
-            --surface-card: #131720;
-            --surface-card-hover: #191e2b;
-            --surface-highlight: #212838;
-            --border-faint: rgba(255, 255, 255, 0.04);
-            --border-structural: #1e2433;
-            --border-focus: #3b82f6;
+            /* Apple macOS Dark Vibrancy Palette */
+            --surface-ground: #0a0b0e;
+            --surface-vibrancy: rgba(24, 25, 30, 0.76);
+            --surface-elevated: rgba(34, 36, 44, 0.72);
+            --surface-card: rgba(40, 42, 52, 0.55);
+            --surface-row-hover: rgba(255, 255, 255, 0.045);
+            --surface-row-child: rgba(255, 255, 255, 0.018);
+            --surface-selected: rgba(10, 132, 255, 0.14);
 
-            --text-heading: #f8fafc;
-            --text-body: #94a3b8;
-            --text-muted: #526077;
-            --text-ghost: #384252;
+            --hairline-subtle: rgba(255, 255, 255, 0.065);
+            --hairline-strong: rgba(255, 255, 255, 0.12);
+            --hairline-inner: rgba(255, 255, 255, 0.05);
 
-            --accent-emerald: #10b981;
-            --accent-emerald-faint: rgba(16, 185, 129, 0.08);
-            --accent-emerald-border: rgba(16, 185, 129, 0.22);
+            --text-heading: #f5f5f7;
+            --text-body: #d1d1d6;
+            --text-secondary: #98989d;
+            --text-muted: #636366;
 
-            --accent-sky: #38bdf8;
-            --accent-sky-faint: rgba(56, 189, 248, 0.08);
-            --accent-sky-border: rgba(56, 189, 248, 0.2);
+            /* Apple HIG System Accents */
+            --accent-blue: #0a84ff;
+            --accent-blue-faint: rgba(10, 132, 255, 0.14);
+            --accent-blue-border: rgba(10, 132, 255, 0.35);
 
-            --accent-amber: #f59e0b;
-            --accent-amber-faint: rgba(245, 158, 11, 0.08);
-            --accent-amber-border: rgba(245, 158, 11, 0.22);
+            --accent-emerald: #30d158;
+            --accent-emerald-faint: rgba(48, 209, 88, 0.12);
+            --accent-emerald-border: rgba(48, 209, 88, 0.28);
 
-            --accent-rose: #f43f5e;
-            --accent-rose-faint: rgba(244, 63, 94, 0.08);
-            --accent-rose-border: rgba(244, 63, 94, 0.22);
+            --accent-sky: #64d2ff;
+            --accent-sky-faint: rgba(100, 210, 255, 0.12);
+            --accent-sky-border: rgba(100, 210, 255, 0.28);
 
-            --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', sans-serif;
-            --font-mono: 'Geist Mono', Consolas, 'SF Mono', monospace;
+            --accent-amber: #ff9f0a;
+            --accent-amber-faint: rgba(255, 159, 10, 0.12);
+            --accent-amber-border: rgba(255, 159, 10, 0.28);
 
-            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --accent-rose: #ff453a;
+            --accent-rose-faint: rgba(255, 69, 58, 0.12);
+            --accent-rose-border: rgba(255, 69, 58, 0.28);
+
+            --accent-purple: #bf5af2;
+            --accent-purple-faint: rgba(191, 90, 242, 0.12);
+            --accent-purple-border: rgba(191, 90, 242, 0.28);
+
+            --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+            --font-mono: "SF Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+            --ease-apple: cubic-bezier(0.25, 1, 0.5, 1);
+            --radius-md: 10px;
+            --radius-lg: 14px;
         }
 
         * {
@@ -53,24 +63,35 @@
             margin: 0;
             padding: 0;
             -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
         }
 
         body {
             background-color: var(--surface-ground);
+            background-image:
+                radial-gradient(ellipse 80% 50% at 15% -10%, rgba(10, 132, 255, 0.11), transparent),
+                radial-gradient(ellipse 60% 40% at 85% -10%, rgba(48, 209, 88, 0.07), transparent);
             color: var(--text-body);
             font-family: var(--font-sans);
             font-size: 13px;
-            line-height: 1.5;
+            line-height: 1.45;
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             overflow-x: hidden;
         }
 
-        /* 1. Header & Live Telemetry Ribbon */
+        .tabular-val {
+            font-variant-numeric: tabular-nums;
+            font-family: var(--font-mono);
+        }
+
+        /* 1. macOS Vibrancy Header */
         header {
-            background: var(--surface-panel);
-            border-bottom: 1px solid var(--border-structural);
+            background: var(--surface-vibrancy);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border-bottom: 1px solid var(--hairline-subtle);
             padding: 12px 24px;
             display: flex;
             align-items: center;
@@ -87,27 +108,28 @@
         }
 
         .sys-mark {
-            width: 28px;
-            height: 28px;
-            background: linear-gradient(145deg, #111827, #030712);
-            border: 1px solid var(--border-structural);
-            border-radius: 6px;
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(145deg, rgba(48, 209, 88, 0.18), rgba(10, 132, 255, 0.14));
+            border: 1px solid var(--hairline-strong);
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
             color: var(--accent-emerald);
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 8px rgba(0, 0, 0, 0.25);
         }
 
         .title-block {
             display: flex;
             flex-direction: column;
+            gap: 1px;
         }
 
         .title-primary {
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 600;
-            letter-spacing: -0.01em;
+            letter-spacing: -0.015em;
             color: var(--text-heading);
             display: flex;
             align-items: center;
@@ -118,23 +140,23 @@
             font-family: var(--font-mono);
             font-size: 10px;
             font-weight: 500;
-            color: var(--text-muted);
-            background: var(--surface-ground);
-            border: 1px solid var(--border-structural);
-            padding: 1px 5px;
-            border-radius: 4px;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--hairline-subtle);
+            padding: 1px 6px;
+            border-radius: 5px;
         }
 
         .title-sub {
             font-size: 11px;
-            color: var(--text-muted);
-            letter-spacing: 0.02em;
+            color: var(--text-secondary);
+            letter-spacing: -0.005em;
         }
 
         .telemetry-strip {
             display: flex;
             align-items: center;
-            gap: 20px;
+            gap: 10px;
         }
 
         .telemetry-pill {
@@ -142,106 +164,123 @@
             align-items: center;
             gap: 10px;
             font-size: 11px;
-            background: var(--surface-ground);
-            border: 1px solid var(--border-structural);
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid var(--hairline-subtle);
             padding: 6px 12px;
-            border-radius: 6px;
+            border-radius: 8px;
+            box-shadow: inset 0 1px 0 var(--hairline-inner);
+        }
+
+        .telemetry-label {
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 500;
         }
 
         .meter-mini {
-            width: 70px;
-            height: 4px;
-            background: var(--surface-highlight);
-            border-radius: 2px;
+            width: 72px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.09);
+            border-radius: 99px;
             overflow: hidden;
         }
 
         .meter-bar {
             height: 100%;
-            background: linear-gradient(90deg, var(--accent-sky), var(--accent-emerald));
-            border-radius: 2px;
-            transition: width 0.4s var(--ease-out-expo);
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-sky));
+            border-radius: 99px;
+            transition: width 0.4s var(--ease-apple);
         }
 
         .daemon-badge {
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
             font-size: 11px;
-            font-family: var(--font-mono);
+            font-weight: 600;
+            letter-spacing: 0.02em;
             color: var(--accent-emerald);
             background: var(--accent-emerald-faint);
             border: 1px solid var(--accent-emerald-border);
-            padding: 5px 10px;
-            border-radius: 6px;
+            padding: 6px 11px;
+            border-radius: 8px;
         }
 
         .pulsing-node {
-            width: 6px;
-            height: 6px;
-            background: var(--accent-emerald);
+            width: 7px;
+            height: 7px;
             border-radius: 50%;
-            box-shadow: 0 0 6px var(--accent-emerald);
-            animation: nodePulse 2.4s infinite;
+            background: var(--accent-emerald);
+            box-shadow: 0 0 8px var(--accent-emerald);
         }
 
-        @keyframes nodePulse {
-
-            0%,
-            100% {
-                opacity: 1;
-                transform: scale(1);
-            }
-
-            50% {
-                opacity: 0.4;
-                transform: scale(0.85);
-            }
+        /* Alert Banners */
+        .offline-gateway-banner,
+        .admin-warning-banner,
+        .update-banner {
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            padding: 9px 24px;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
         }
 
-        /* 2. Main Workbench Layout */
+        .offline-gateway-banner {
+            background: rgba(255, 69, 58, 0.14);
+            border-bottom: 1px solid var(--accent-rose-border);
+        }
+
+        .admin-warning-banner {
+            background: rgba(255, 159, 10, 0.12);
+            border-bottom: 1px solid var(--accent-amber-border);
+        }
+
+        .update-banner {
+            background: rgba(100, 210, 255, 0.12);
+            border-bottom: 1px solid var(--accent-sky-border);
+        }
+
+        /* 2. Main Workbench */
         .workbench {
             flex: 1;
-            max-width: 1600px;
-            width: 100%;
-            margin: 0 auto;
-            padding: 20px 24px;
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 12px;
+            padding: 14px 24px 18px;
+            max-width: 1680px;
+            width: 100%;
+            margin: 0 auto;
         }
 
-        /* 3. Control Command Bar */
+        /* Command & Filter Bar */
         .cmd-panel {
-            background: var(--surface-panel);
-            border: 1px solid var(--border-structural);
-            border-radius: 8px;
-            padding: 12px 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 14px;
+            gap: 12px;
             flex-wrap: wrap;
         }
 
         .search-rail {
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 12px;
             flex: 1;
-            min-width: 280px;
+            min-width: 320px;
+            flex-wrap: wrap;
         }
 
         .search-shell {
             position: relative;
-            flex: 1;
+            display: flex;
+            align-items: center;
+            width: 280px;
         }
 
         .search-shell svg {
             position: absolute;
             left: 11px;
-            top: 50%;
-            transform: translateY(-50%);
             width: 14px;
             height: 14px;
             color: var(--text-muted);
@@ -250,59 +289,65 @@
 
         .search-field {
             width: 100%;
-            background: var(--surface-ground);
-            border: 1px solid var(--border-structural);
-            border-radius: 6px;
-            padding: 7px 32px 7px 34px;
+            background: rgba(255, 255, 255, 0.055);
+            border: 1px solid var(--hairline-subtle);
+            border-radius: 9px;
+            padding: 7px 30px 7px 32px;
             color: var(--text-heading);
             font-family: var(--font-sans);
-            font-size: 12px;
+            font-size: 12.5px;
             outline: none;
-            transition: border-color 0.15s, box-shadow 0.15s;
+            transition: border-color 0.18s var(--ease-apple), background 0.18s var(--ease-apple), box-shadow 0.18s var(--ease-apple);
+        }
+
+        .search-field::placeholder {
+            color: var(--text-muted);
         }
 
         .search-field:focus {
-            border-color: var(--border-focus);
-            box-shadow: 0 0 0 1px var(--border-focus);
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.22);
         }
 
         .kbd-hint {
             position: absolute;
-            right: 8px;
-            top: 50%;
-            transform: translateY(-50%);
+            right: 9px;
             font-family: var(--font-mono);
             font-size: 10px;
             color: var(--text-muted);
-            background: var(--surface-card);
-            border: 1px solid var(--border-structural);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--hairline-subtle);
             padding: 1px 5px;
             border-radius: 4px;
             pointer-events: none;
         }
 
+        /* Apple Segmented Control for Filter Matrix */
         .filter-matrix {
-            display: flex;
-            background: var(--surface-ground);
-            border: 1px solid var(--border-structural);
-            padding: 2px;
-            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.055);
+            border: 1px solid var(--hairline-subtle);
+            padding: 3px;
+            border-radius: 10px;
             gap: 2px;
         }
 
         .matrix-tab {
             background: transparent;
             border: none;
-            color: var(--text-muted);
-            font-size: 11px;
+            color: var(--text-secondary);
+            font-family: var(--font-sans);
+            font-size: 12px;
             font-weight: 500;
-            padding: 5px 12px;
-            border-radius: 4px;
+            padding: 5px 11px;
+            border-radius: 7px;
             cursor: pointer;
-            transition: all 0.15s;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 6px;
+            transition: background 0.18s var(--ease-apple), color 0.18s var(--ease-apple), box-shadow 0.18s var(--ease-apple);
         }
 
         .matrix-tab:hover {
@@ -310,338 +355,338 @@
         }
 
         .matrix-tab.active {
-            background: var(--surface-card);
+            background: rgba(255, 255, 255, 0.13);
             color: var(--text-heading);
-            font-weight: 600;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
         }
 
         .tab-counter {
             font-family: var(--font-mono);
-            font-size: 10px;
-            color: var(--text-muted);
-            background: rgba(255, 255, 255, 0.04);
-            padding: 1px 5px;
-            border-radius: 3px;
+            font-size: 10.5px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-secondary);
+            background: rgba(0, 0, 0, 0.28);
+            padding: 1px 6px;
+            border-radius: 99px;
+        }
+
+        .matrix-tab.active .tab-counter {
+            color: var(--text-heading);
+            background: rgba(10, 132, 255, 0.32);
+        }
+
+        /* Sort & Refresh Controls */
+        .toolbar-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .sort-control {
             display: flex;
             align-items: center;
-            gap: 8px;
-            font-size: 11px;
-            color: var(--text-muted);
-            background: var(--surface-ground);
-            border: 1px solid var(--border-structural);
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.055);
+            border: 1px solid var(--hairline-subtle);
+            border-radius: 9px;
             padding: 5px 10px;
-            border-radius: 6px;
+            font-size: 11.5px;
+            color: var(--text-secondary);
         }
 
         .sort-control select {
             background: transparent;
             border: none;
             color: var(--text-heading);
-            font-size: 11px;
             font-family: var(--font-sans);
+            font-size: 12px;
             font-weight: 500;
             outline: none;
             cursor: pointer;
         }
 
         .sort-control select option {
-            background: var(--surface-panel);
+            background: #1c1d22;
             color: var(--text-heading);
         }
 
         .btn-refresh-core {
-            background: var(--surface-ground);
-            border: 1px solid var(--border-structural);
-            color: var(--text-muted);
-            padding: 6px 10px;
-            border-radius: 6px;
-            cursor: pointer;
-            font-size: 11px;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             gap: 6px;
-            transition: all 0.15s;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--hairline-subtle);
+            color: var(--text-heading);
+            font-family: var(--font-sans);
+            font-size: 12px;
+            font-weight: 500;
+            padding: 6px 12px;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: background 0.15s var(--ease-apple), border-color 0.15s var(--ease-apple);
         }
 
         .btn-refresh-core:hover {
-            color: var(--text-heading);
-            border-color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.11);
+            border-color: var(--hairline-strong);
         }
 
-        /* 4. Quick Execution & Custom Policy Bar */
+        /* 3. Register Policy Dock */
         .policy-dock {
-            background: var(--surface-panel);
-            border: 1px solid var(--border-structural);
-            border-radius: 8px;
-            padding: 10px 14px;
             display: flex;
             align-items: center;
             gap: 8px;
-            font-size: 12px;
+            background: var(--surface-vibrancy);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid var(--hairline-subtle);
+            border-radius: var(--radius-md);
+            padding: 8px 12px;
+            flex-wrap: wrap;
         }
 
         .dock-input {
             flex: 1;
-            background: var(--surface-ground);
-            border: 1px solid var(--border-structural);
-            border-radius: 6px;
-            padding: 6px 12px;
+            min-width: 220px;
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid var(--hairline-subtle);
+            border-radius: 7px;
+            padding: 6px 11px;
             color: var(--text-heading);
-            font-family: var(--font-mono);
+            font-family: var(--font-sans);
             font-size: 12px;
             outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
         }
 
         .dock-input:focus {
-            border-color: var(--border-focus);
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.2);
         }
 
         .btn-policy {
-            background: transparent;
-            border: 1px solid transparent;
-            font-size: 11px;
+            border-radius: 7px;
+            padding: 6px 11px;
+            font-family: var(--font-sans);
+            font-size: 11.5px;
             font-weight: 500;
-            padding: 6px 12px;
-            border-radius: 6px;
             cursor: pointer;
-            transition: all 0.15s;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            white-space: nowrap;
+            transition: all 0.15s var(--ease-apple);
+            border: 1px solid transparent;
         }
 
         .btn-policy-eff {
             background: var(--accent-emerald-faint);
-            color: var(--accent-emerald);
             border-color: var(--accent-emerald-border);
+            color: var(--accent-emerald);
         }
 
         .btn-policy-eff:hover {
             background: var(--accent-emerald);
-            color: #030712;
-            font-weight: 600;
+            color: #051b0c;
         }
 
         .btn-policy-kill {
             background: var(--accent-amber-faint);
-            color: var(--accent-amber);
             border-color: var(--accent-amber-border);
+            color: var(--accent-amber);
         }
 
         .btn-policy-kill:hover {
             background: var(--accent-amber);
-            color: #030712;
-            font-weight: 600;
+            color: #1c1000;
         }
 
         .btn-policy-ban {
             background: var(--accent-rose-faint);
-            color: var(--accent-rose);
             border-color: var(--accent-rose-border);
+            color: var(--accent-rose);
         }
 
         .btn-policy-ban:hover {
             background: var(--accent-rose);
             color: #fff;
-            font-weight: 600;
         }
 
-        /* 5. Split Main Ledger View */
+        /* 4. Ledger & Inspector Split View */
         .ledger-split {
             display: grid;
             grid-template-columns: 1fr;
-            gap: 16px;
-            transition: grid-template-columns 0.3s var(--ease-out-expo);
+            gap: 14px;
+            flex: 1;
+            min-height: 0;
         }
 
         .ledger-split.has-inspector {
-            grid-template-columns: 1fr 380px;
+            grid-template-columns: 1fr 336px;
         }
 
         .table-vault {
-            background: var(--surface-panel);
-            border: 1px solid var(--border-structural);
-            border-radius: 8px;
+            background: var(--surface-vibrancy);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+            border: 1px solid var(--hairline-subtle);
+            border-radius: var(--radius-lg);
             overflow: hidden;
             display: flex;
             flex-direction: column;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35), inset 0 1px 0 var(--hairline-inner);
         }
 
         .table-scroll {
-            overflow-x: auto;
             overflow-y: auto;
-            max-height: calc(100vh - 270px);
+            overflow-x: auto;
+            max-height: calc(100vh - 236px);
+            flex: 1;
+        }
+
+        .table-scroll::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .table-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .table-scroll::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 99px;
+        }
+
+        .table-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.24);
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-            font-size: 12px;
             text-align: left;
         }
 
         thead th {
-            background: var(--surface-card);
-            color: var(--text-muted);
-            font-size: 10px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            padding: 8px 14px;
-            border-bottom: 1px solid var(--border-structural);
             position: sticky;
             top: 0;
             z-index: 10;
-            user-select: none;
+            background: rgba(22, 23, 28, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--hairline-strong);
+            padding: 10px 14px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            color: var(--text-secondary);
             cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+            transition: color 0.15s;
         }
 
         thead th:hover {
             color: var(--text-heading);
         }
 
+        thead th.num-col {
+            text-align: right;
+        }
+
         tbody tr {
-            border-bottom: 1px solid var(--border-faint);
+            border-bottom: 1px solid var(--hairline-subtle);
+            transition: background 0.12s var(--ease-apple);
             cursor: pointer;
-            transition: background 0.1s;
+        }
+
+        tbody tr:last-child {
+            border-bottom: none;
         }
 
         tbody tr:hover {
-            background: var(--surface-card-hover);
+            background: var(--surface-row-hover);
+        }
+
+        tbody tr.child-row {
+            background: var(--surface-row-child);
+        }
+
+        tbody tr.child-row:hover {
+            background: rgba(255, 255, 255, 0.055);
         }
 
         tbody tr.selected-row {
-            background: rgba(56, 189, 248, 0.06);
-            border-left: 2px solid var(--accent-sky);
+            background: var(--surface-selected) !important;
         }
 
-        td {
-            padding: 9px 14px;
+        tbody td {
+            padding: 8px 14px;
             vertical-align: middle;
-            color: var(--text-body);
+            white-space: nowrap;
         }
 
+        /* Task Manager Entity Cell + Chevron + EcoQoS Leaf */
         .cell-entity {
-            font-weight: 500;
-            color: var(--text-heading);
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
+            min-width: 240px;
+        }
+
+        .cell-entity.is-child {
+            padding-left: 26px;
+        }
+
+        .btn-chevron {
+            width: 20px;
+            height: 20px;
+            border-radius: 5px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: transform 0.18s var(--ease-apple), background 0.15s, color 0.15s;
+        }
+
+        .btn-chevron:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-heading);
+        }
+
+        .btn-chevron.is-expanded {
+            transform: rotate(90deg);
+            color: var(--text-heading);
+        }
+
+        .chevron-spacer {
+            width: 20px;
+            flex-shrink: 0;
         }
 
         .status-glyph {
-            width: 7px;
-            height: 7px;
+            width: 8px;
+            height: 8px;
             border-radius: 50%;
             flex-shrink: 0;
+            background: var(--text-muted);
         }
 
         .status-glyph.active-eff {
             background: var(--accent-emerald);
-            box-shadow: 0 0 6px rgba(16, 185, 129, 0.6);
+            box-shadow: 0 0 8px rgba(48, 209, 88, 0.55);
         }
 
         .status-glyph.active-norm {
-            background: var(--accent-sky);
-            box-shadow: 0 0 6px rgba(56, 189, 248, 0.5);
-        }
-
-        .status-glyph.active-default {
-            background: var(--text-ghost);
-        }
-
-        .tabular-val {
-            font-family: var(--font-mono);
-            font-size: 11px;
-            font-variant-numeric: tabular-nums;
-        }
-
-        .mem-meter-cell {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        .mem-visual-track {
-            flex: 1;
-            max-width: 80px;
-            height: 3px;
-            background: var(--surface-highlight);
-            border-radius: 2px;
-            overflow: hidden;
-        }
-
-        .mem-visual-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #38bdf8, #818cf8);
-            border-radius: 2px;
-        }
-
-        .tag-capsule {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            font-size: 10px;
-            font-family: var(--font-mono);
-            font-weight: 500;
-            padding: 2px 7px;
-            border-radius: 4px;
-            line-height: 1.2;
-        }
-
-        .tag-eff {
-            background: var(--accent-emerald-faint);
-            color: var(--accent-emerald);
-            border: 1px solid var(--accent-emerald-border);
-        }
-
-        .tag-norm {
-            background: rgba(255, 255, 255, 0.03);
-            color: var(--text-muted);
-            border: 1px solid var(--border-structural);
-        }
-
-        .tag-autokill {
-            background: var(--accent-amber-faint);
-            color: var(--accent-amber);
-            border: 1px solid var(--accent-amber-border);
-        }
-
-        .tag-banned {
-            background: var(--accent-rose-faint);
-            color: var(--accent-rose);
-            border: 1px solid var(--accent-rose-border);
-        }
-
-        .tag-service {
-            background: rgba(147, 51, 234, 0.12);
-            color: #c084fc;
-            border: 1px solid rgba(168, 85, 247, 0.3);
-            font-size: 9px;
-            padding: 1px 6px;
-        }
-
-        .tag-running {
-            color: var(--accent-emerald);
-            background: var(--accent-emerald-faint);
-            border-color: var(--accent-emerald-border);
-        }
-
-        .tag-stopped {
-            color: var(--text-muted);
-            background: rgba(255, 255, 255, 0.03);
-            border-color: rgba(255, 255, 255, 0.1);
+            background: var(--accent-blue);
+            box-shadow: 0 0 8px rgba(10, 132, 255, 0.45);
         }
 
         .entity-name-col {
             display: flex;
             flex-direction: column;
-            gap: 2px;
             min-width: 0;
         }
 
@@ -649,123 +694,233 @@
             display: flex;
             align-items: center;
             gap: 6px;
+            color: var(--text-heading);
+            font-size: 13px;
+        }
+
+        .group-count-pill {
+            font-family: var(--font-mono);
+            font-size: 10.5px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid var(--hairline-subtle);
+            padding: 0 6px;
+            border-radius: 99px;
+        }
+
+        .eco-leaf-icon {
+            display: inline-flex;
+            align-items: center;
+            color: var(--accent-emerald);
+            flex-shrink: 0;
         }
 
         .cell-subtext {
             font-size: 11px;
-            color: var(--text-muted);
-            font-family: var(--font-mono);
-            white-space: nowrap;
+            color: var(--text-secondary);
+            max-width: 340px;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 340px;
+        }
+
+        /* Task Manager Heat-Tinted Metric Cells */
+        .metric-cell {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-heading);
+            border-left: 1px solid rgba(255, 255, 255, 0.025);
+            transition: background-color 0.25s var(--ease-apple);
+        }
+
+        .heat-low {
+            background-color: transparent;
+            color: var(--text-secondary);
+        }
+
+        .heat-warm {
+            background-color: rgba(255, 159, 10, 0.10);
+            color: #ffd584;
+        }
+
+        .heat-med {
+            background-color: rgba(255, 159, 10, 0.20);
+            color: #ffb340;
+        }
+
+        .heat-hot {
+            background-color: rgba(255, 69, 58, 0.22);
+            color: #ff8a80;
+        }
+
+        /* Capsules */
+        .tag-capsule {
+            display: inline-flex;
+            align-items: center;
+            font-size: 10px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            padding: 2px 7px;
+            border-radius: 6px;
+            border: 1px solid transparent;
+        }
+
+        .tag-running {
+            color: var(--accent-sky);
+            background: var(--accent-sky-faint);
+            border-color: var(--accent-sky-border);
+        }
+
+        .tag-stopped {
+            color: var(--text-secondary);
+            background: rgba(255, 255, 255, 0.05);
+            border-color: var(--hairline-subtle);
+        }
+
+        .tag-eff {
+            color: var(--accent-emerald);
+            background: var(--accent-emerald-faint);
+            border-color: var(--accent-emerald-border);
+        }
+
+        .tag-norm {
+            color: var(--accent-blue);
+            background: var(--accent-blue-faint);
+            border-color: var(--accent-blue-border);
+        }
+
+        .tag-autokill {
+            color: var(--accent-amber);
+            background: var(--accent-amber-faint);
+            border-color: var(--accent-amber-border);
+        }
+
+        .tag-banned {
+            color: var(--accent-rose);
+            background: var(--accent-rose-faint);
+            border-color: var(--accent-rose-border);
+        }
+
+        .tag-service {
+            color: var(--accent-purple);
+            background: var(--accent-purple-faint);
+            border-color: var(--accent-purple-border);
+        }
+
+        /* Uncluttered Row Action Cluster */
+        th.actions-col,
+        td.actions-col {
+            text-align: right;
+            padding-right: 16px;
         }
 
         .action-cluster {
-            display: flex;
+            display: inline-flex;
             align-items: center;
-            gap: 4px;
+            justify-content: flex-end;
+            gap: 6px;
         }
 
         .btn-act {
-            background: var(--surface-ground);
-            border: 1px solid var(--border-structural);
-            color: var(--text-muted);
-            font-size: 11px;
+            background: rgba(255, 255, 255, 0.055);
+            border: 1px solid var(--hairline-subtle);
+            color: var(--text-body);
             font-family: var(--font-sans);
-            padding: 3px 8px;
-            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            min-width: 74px;
+            text-align: center;
+            padding: 4px 9px;
+            border-radius: 6px;
             cursor: pointer;
-            transition: all 0.12s;
+            transition: all 0.14s var(--ease-apple);
         }
 
         .btn-act:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--hairline-strong);
             color: var(--text-heading);
-            border-color: var(--text-muted);
         }
 
         .btn-act.is-active-eff {
             background: var(--accent-emerald-faint);
-            color: var(--accent-emerald);
             border-color: var(--accent-emerald-border);
-            font-weight: 600;
+            color: var(--accent-emerald);
         }
 
         .btn-act.is-active-autokill {
             background: var(--accent-amber-faint);
-            color: var(--accent-amber);
             border-color: var(--accent-amber-border);
+            color: var(--accent-amber);
         }
 
         .btn-act.is-active-banned {
             background: var(--accent-rose-faint);
-            color: var(--accent-rose);
             border-color: var(--accent-rose-border);
+            color: var(--accent-rose);
+        }
+
+        .btn-act-danger {
+            min-width: 64px;
         }
 
         .btn-act-danger:hover {
             background: var(--accent-rose-faint);
-            color: var(--accent-rose);
             border-color: var(--accent-rose-border);
+            color: var(--accent-rose);
         }
 
-        .btn-act:disabled,
-        .btn-act[disabled] {
-            opacity: 0.35;
-            cursor: not-allowed;
-            pointer-events: none;
-        }
-
-        /* 6. Precision Process Inspector Pane */
+        /* 5. Precision Inspector Sidebar (macOS Vibrancy) */
         .inspector-pane {
-            background: var(--surface-panel);
-            border: 1px solid var(--border-structural);
-            border-radius: 8px;
+            background: var(--surface-vibrancy);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            border: 1px solid var(--hairline-subtle);
+            border-radius: var(--radius-lg);
             display: none;
             flex-direction: column;
             overflow: hidden;
-            max-height: calc(100vh - 270px);
-            animation: paneSlide 0.2s var(--ease-out-expo);
-        }
-
-        @keyframes paneSlide {
-            from {
-                opacity: 0;
-                transform: translateX(8px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateX(0);
-            }
+            max-height: calc(100vh - 236px);
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4), inset 0 1px 0 var(--hairline-inner);
         }
 
         .inspector-header {
-            padding: 14px 16px;
-            border-bottom: 1px solid var(--border-structural);
+            padding: 13px 16px;
+            border-bottom: 1px solid var(--hairline-subtle);
             display: flex;
             align-items: center;
             justify-content: space-between;
-            background: var(--surface-card);
+            background: rgba(255, 255, 255, 0.025);
         }
 
         .inspector-title {
             font-size: 13px;
             font-weight: 600;
             color: var(--text-heading);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
         }
 
         .btn-close-inspector {
-            background: transparent;
-            border: none;
-            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--hairline-subtle);
+            border-radius: 6px;
+            color: var(--text-secondary);
             cursor: pointer;
             display: flex;
             align-items: center;
-            padding: 2px;
+            justify-content: center;
+            padding: 4px;
+            transition: all 0.15s;
         }
 
         .btn-close-inspector:hover {
+            background: rgba(255, 255, 255, 0.12);
             color: var(--text-heading);
         }
 
@@ -773,21 +928,35 @@
             padding: 16px;
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 14px;
             overflow-y: auto;
+        }
+
+        .spec-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
         }
 
         .spec-item {
             display: flex;
             flex-direction: column;
             gap: 3px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--hairline-subtle);
+            border-radius: 8px;
+            padding: 8px 10px;
+        }
+
+        .spec-item.full-span {
+            grid-column: 1 / -1;
         }
 
         .spec-label {
             font-size: 10px;
             font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.08em;
+            letter-spacing: 0.05em;
             color: var(--text-muted);
         }
 
@@ -803,23 +972,25 @@
             flex-direction: column;
             gap: 8px;
             padding-top: 10px;
-            border-top: 1px solid var(--border-structural);
+            border-top: 1px solid var(--hairline-subtle);
         }
 
         .toggle-switch-card {
-            background: var(--surface-card);
-            border: 1px solid var(--border-structural);
-            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid var(--hairline-subtle);
+            border-radius: 10px;
             padding: 10px 12px;
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 10px;
             cursor: pointer;
-            transition: border-color 0.15s;
+            transition: border-color 0.15s, background 0.15s;
         }
 
         .toggle-switch-card:hover {
-            border-color: var(--text-muted);
+            border-color: var(--hairline-strong);
+            background: rgba(255, 255, 255, 0.06);
         }
 
         .toggle-info h4 {
@@ -830,16 +1001,16 @@
 
         .toggle-info p {
             font-size: 11px;
-            color: var(--text-muted);
+            color: var(--text-secondary);
         }
 
         .switch-control {
-            width: 32px;
-            height: 18px;
-            background: var(--surface-highlight);
-            border-radius: 9px;
+            width: 36px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.16);
+            border-radius: 99px;
             position: relative;
-            transition: background 0.2s;
+            transition: background 0.2s var(--ease-apple);
             flex-shrink: 0;
         }
 
@@ -848,11 +1019,12 @@
             position: absolute;
             top: 2px;
             left: 2px;
-            width: 14px;
-            height: 14px;
+            width: 16px;
+            height: 16px;
             background: #fff;
             border-radius: 50%;
-            transition: transform 0.2s var(--ease-out-expo);
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+            transition: transform 0.2s var(--ease-apple);
         }
 
         .switch-control.is-on {
@@ -868,7 +1040,7 @@
         }
 
         .switch-control.is-on::after {
-            transform: translateX(14px);
+            transform: translateX(16px);
         }
 
         .inspector-actions {
@@ -876,7 +1048,7 @@
             flex-direction: column;
             gap: 8px;
             padding-top: 10px;
-            border-top: 1px solid var(--border-structural);
+            border-top: 1px solid var(--hairline-subtle);
         }
 
         .btn-danger-wide {
@@ -884,12 +1056,13 @@
             background: var(--accent-rose-faint);
             border: 1px solid var(--accent-rose-border);
             color: var(--accent-rose);
+            font-family: var(--font-sans);
             font-weight: 500;
             padding: 8px 12px;
-            border-radius: 6px;
+            border-radius: 8px;
             font-size: 12px;
             cursor: pointer;
-            transition: all 0.15s;
+            transition: all 0.15s var(--ease-apple);
         }
 
         .btn-danger-wide:hover {
@@ -897,27 +1070,30 @@
             color: #fff;
         }
 
-        /* 7. Toast Alerts */
+        /* 6. Toast Alerts */
         .toast-strip {
             position: fixed;
             bottom: 24px;
             right: 24px;
-            background: var(--surface-card);
-            border: 1px solid var(--border-structural);
+            background: rgba(36, 38, 46, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--hairline-strong);
             color: var(--text-heading);
-            padding: 9px 16px;
-            border-radius: 6px;
+            padding: 10px 16px;
+            border-radius: 10px;
             font-size: 12px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+            font-weight: 500;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
             display: none;
             z-index: 1000;
-            animation: toastIn 0.2s var(--ease-out-expo);
+            animation: toastIn 0.2s var(--ease-apple);
         }
 
         @keyframes toastIn {
             from {
                 opacity: 0;
-                transform: translateY(6px);
+                transform: translateY(8px);
             }
 
             to {
@@ -930,10 +1106,10 @@
             text-align: center;
             padding: 48px;
             color: var(--text-muted);
-            font-size: 12px;
+            font-size: 12.5px;
         }
 
-        @media (max-width: 1024px) {
+        @media (max-width: 1080px) {
             .ledger-split.has-inspector {
                 grid-template-columns: 1fr;
             }
@@ -949,29 +1125,32 @@
     <header>
         <div class="identity-lockup">
             <div class="sys-mark">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
                     stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" />
+                    <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" />
                 </svg>
             </div>
             <div class="title-block">
                 <div class="title-primary">
-                    KINETIC // SYSGOVERNOR
-                    <span class="tag-ver" id="appVersionTag">v2.4 Kernel-Opt</span>
+                    EfficiencyHub
+                    <span class="tag-ver">v2.4</span>
                 </div>
-                <div class="title-sub">Hardware Power Throttling & Process Lifecycle Controller</div>
+                <div class="title-sub">Process Governor &amp; EcoQoS Controller</div>
             </div>
         </div>
 
         <div class="telemetry-strip">
             <div class="telemetry-pill">
-                <span
-                    style="color: var(--text-muted); font-size: 10px; font-weight: 600; text-transform: uppercase;">System
-                    Memory</span>
+                <span class="telemetry-label">CPU</span>
+                <span class="tabular-val" id="sysCpuText" style="color: var(--text-heading); font-weight: 600;">0.0%</span>
+            </div>
+            <div class="telemetry-pill">
+                <span class="telemetry-label">Memory</span>
                 <div class="meter-mini">
                     <div class="meter-bar" id="memBar" style="width: 40%;"></div>
                 </div>
-                <span class="tabular-val" id="memText" style="color: var(--text-heading);">9.4 / 23.6 GB (40%)</span>
+                <span class="tabular-val" id="memText" style="color: var(--text-heading);">-- / -- GB</span>
             </div>
             <div class="daemon-badge">
                 <div class="pulsing-node"></div>
@@ -981,47 +1160,52 @@
     </header>
 
     <!-- Offline File Protocol Gateway Notice -->
-    <div id="offlineGatewayNotice" class="offline-gateway-banner" style="display: none; background: rgba(239, 68, 68, 0.15); border-bottom: 1px solid rgba(239, 68, 68, 0.35); padding: 10px 24px; align-items: center; justify-content: space-between;">
-        <div style="display: flex; align-items: center; gap: 10px; color: #fca5a5;">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
-            <span style="font-size: 12px; font-weight: 500;">Offline Gateway: To ensure 100% active optimizations and live sync, run <strong>EfficiencyHub.exe</strong> from your desktop or install folder.</span>
+    <div id="offlineGatewayNotice" class="offline-gateway-banner" style="display: none;">
+        <div style="display: flex; align-items: center; gap: 10px; color: #ff8a80;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path
+                    d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+            <span style="font-weight: 500;">Offline Gateway: Run <strong>EfficiencyHub.exe</strong> for live process telemetry and enforcement.</span>
         </div>
-        <button onclick="checkGatewayConnection()" style="background: rgba(239, 68, 68, 0.25); color: #fff; border: 1px solid #ef4444; border-radius: 4px; padding: 6px 14px; font-size: 11px; font-weight: 600; cursor: pointer;">
+        <button onclick="checkGatewayConnection()"
+            style="background: rgba(255, 69, 58, 0.25); color: #fff; border: 1px solid var(--accent-rose); border-radius: 6px; padding: 5px 12px; font-size: 11px; font-weight: 600; cursor: pointer;">
             Connect Gateway
         </button>
     </div>
 
     <!-- Elevation Alert Container (R2) -->
-    <div id="elevationPrompt" class="admin-warning-banner"
-        style="display: none; background: rgba(245, 158, 11, 0.12); border-bottom: 1px solid var(--accent-amber-border); padding: 10px 24px; align-items: center; justify-content: space-between;">
+    <div id="elevationPrompt" class="admin-warning-banner" style="display: none;">
         <div style="display: flex; align-items: center; gap: 10px; color: var(--accent-amber);">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path
                     d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
-            <span style="font-size: 12px; font-weight: 500;">Administrator privileges required to control system
-                processes and enforce EcoQoS.</span>
+            <span style="font-weight: 500;">Administrator privileges required to control system processes and enforce EcoQoS.</span>
         </div>
-        <button id="btnElevate" onclick="triggerElevation()"
-            style="background: var(--accent-amber); color: #000; border: none; border-radius: 4px; padding: 6px 14px; font-size: 11px; font-weight: 600; cursor: pointer;">
-            Relaunch as Administrator
-        </button>
+        <div style="display: flex; align-items: center; gap: 8px;">
+            <button id="btnElevate" onclick="triggerElevation()"
+                style="background: var(--accent-amber); color: #000; border: none; border-radius: 6px; padding: 6px 14px; font-size: 11.5px; font-weight: 600; cursor: pointer;">
+                Relaunch as Administrator
+            </button>
+            <button onclick="dismissElevationBanner()" title="Dismiss"
+                style="background: transparent; color: var(--text-muted); border: none; font-size: 16px; line-height: 1; padding: 4px 6px; cursor: pointer;">&times;</button>
+        </div>
     </div>
 
     <!-- Background Update Notification (R3) -->
-    <div id="updateNotification" class="update-banner"
-        style="display: none; background: rgba(56, 189, 248, 0.12); border-bottom: 1px solid var(--accent-sky-border); padding: 10px 24px; align-items: center; justify-content: space-between;">
+    <div id="updateNotification" class="update-banner" style="display: none;">
         <div style="display: flex; align-items: center; gap: 10px; color: var(--accent-sky);">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <polyline points="7 10 12 15 17 10" />
                 <line x1="12" y1="15" x2="12" y2="3" />
             </svg>
-            <span id="updateText" style="font-size: 12px; font-weight: 500;">EfficiencyHub update available!</span>
+            <span id="updateText" style="font-weight: 500;">EfficiencyHub update available!</span>
         </div>
         <button id="btnApplyUpdate" onclick="applyUpdate()"
-            style="background: var(--accent-sky); color: #000; border: none; border-radius: 4px; padding: 6px 14px; font-size: 11px; font-weight: 600; cursor: pointer;">
-            Restart & Apply
+            style="background: var(--accent-sky); color: #000; border: none; border-radius: 6px; padding: 6px 14px; font-size: 11.5px; font-weight: 600; cursor: pointer;">
+            Restart &amp; Apply
         </button>
     </div>
 
@@ -1036,7 +1220,7 @@
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
                     <input type="text" id="filterInput" class="search-field"
-                        placeholder="Filter by executable name or PID..." oninput="handleFilterChange()">
+                        placeholder="Search processes or PID..." oninput="handleFilterChange()">
                     <span class="kbd-hint">/</span>
                 </div>
 
@@ -1059,25 +1243,22 @@
                 </div>
             </div>
 
-            <div style="display: flex; align-items: center; gap: 8px;">
+            <div class="toolbar-right">
                 <div class="sort-control">
-                    <span>Rank by:</span>
+                    <span>Sort:</span>
                     <select id="sortSelect" onchange="handleSortChange()">
-                        <option value="ram_desc">Memory Footprint (High - Low)</option>
-                        <option value="ram_asc">Memory Footprint (Low - High)</option>
-                        <option value="cpu_pct_desc">CPU Usage % (High - Low)</option>
-                        <option value="cpu_pct_asc">CPU Usage % (Low - High)</option>
-                        <option value="cpu_desc">CPU Clock Time (High - Low)</option>
-                        <option value="cpu_asc">CPU Clock Time (Low - High)</option>
+                        <option value="ram_desc">Memory (High → Low)</option>
+                        <option value="ram_asc">Memory (Low → High)</option>
+                        <option value="cpu_pct_desc">CPU % (High → Low)</option>
+                        <option value="cpu_pct_asc">CPU % (Low → High)</option>
+                        <option value="cpu_desc">CPU Runtime (High → Low)</option>
+                        <option value="cpu_asc">CPU Runtime (Low → High)</option>
                         <option value="consuming_desc">Composite Load</option>
-                        <option value="name_asc">Alphabetical (A - Z)</option>
-                        <option value="name_desc">Alphabetical (Z - A)</option>
-                        <option value="pid_asc">PID (Ascending)</option>
-                        <option value="pid_desc">PID (Descending)</option>
+                        <option value="name_asc">Name (A → Z)</option>
                     </select>
                 </div>
                 <button class="btn-refresh-core" onclick="refreshCoreData()">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
                         stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"></path>
                     </svg>
@@ -1088,16 +1269,12 @@
 
         <!-- Custom Policy Enforcer Dock -->
         <div class="policy-dock">
-            <span
-                style="color: var(--text-muted); font-size: 11px; font-weight: 600; text-transform: uppercase;">Register
-                Policy:</span>
+            <span style="color: var(--text-secondary); font-size: 11px; font-weight: 600; letter-spacing: 0.02em;">Register Policy</span>
             <input type="text" id="newRuleTarget" class="dock-input"
-                placeholder="Enter process executable (e.g. spotify, notion, omen, steam)...">
-            <button class="btn-policy btn-policy-eff" onclick="registerPolicy('efficiency')">+ Enforce EcoQoS</button>
-            <button class="btn-policy btn-policy-kill" onclick="registerPolicy('auto_kill_on_close')">+ Auto-Kill on
-                Close</button>
-            <button class="btn-policy btn-policy-ban" onclick="registerPolicy('ban_from_background')">+ Quarantine
-                Spawn</button>
+                placeholder="Process executable (e.g. spotify, notion, omen, steam)...">
+            <button class="btn-policy btn-policy-eff" onclick="registerPolicy('efficiency')">+ EcoQoS</button>
+            <button class="btn-policy btn-policy-kill" onclick="registerPolicy('auto_kill_on_close')">+ Auto-Kill</button>
+            <button class="btn-policy btn-policy-ban" onclick="registerPolicy('ban_from_background')">+ Quarantine</button>
         </div>
 
         <!-- Main Ledger & Inspector Split View -->
@@ -1107,18 +1284,18 @@
                     <table>
                         <thead>
                             <tr>
-                                <th onclick="columnSort('name')">Entity</th>
-                                <th onclick="columnSort('cpu_pct')">CPU %</th>
-                                <th onclick="columnSort('ram')">Working Set</th>
-                                <th onclick="columnSort('cpu')">CPU Runtime</th>
-                                <th>OS Priority</th>
-                                <th>Governor Policy</th>
-                                <th>Actions</th>
+                                <th onclick="columnSort('name')">Name</th>
+                                <th class="num-col" onclick="columnSort('cpu_pct')">CPU</th>
+                                <th class="num-col" onclick="columnSort('ram')">Memory</th>
+                                <th class="num-col" onclick="columnSort('cpu')">Runtime</th>
+                                <th>Status</th>
+                                <th>Policy</th>
+                                <th class="actions-col">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="ledgerBody">
                             <tr>
-                                <td colspan="7" class="empty-placeholder">Synchronizing hardware process table...</td>
+                                <td colspan="7" class="empty-placeholder">Synchronizing process table...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1129,67 +1306,68 @@
             <div class="inspector-pane" id="inspectorPane">
                 <div class="inspector-header">
                     <div class="inspector-title" id="inspName">Process Inspector</div>
-                    <button class="btn-close-inspector" onclick="closeInspector()">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <button class="btn-close-inspector" onclick="closeInspector()" title="Close Inspector">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                             <line x1="18" y1="6" x2="6" y2="18"></line>
                             <line x1="6" y1="6" x2="18" y2="18"></line>
                         </svg>
                     </button>
                 </div>
                 <div class="inspector-body">
-                    <div class="spec-item">
-                        <div class="spec-label">Process Identifier</div>
-                        <div class="spec-val" id="inspPid">-</div>
-                    </div>
-                    <div class="spec-item">
-                        <div class="spec-label">Allocated Working Set</div>
-                        <div class="spec-val" id="inspRam">-</div>
-                    </div>
-                    <div class="spec-item">
-                        <div class="spec-label">Accumulated Compute Time</div>
-                        <div class="spec-val" id="inspCpu">-</div>
-                    </div>
-                    <div class="spec-item">
-                        <div class="spec-label">Process Scheduling Class</div>
-                        <div class="spec-val" id="inspPrio">-</div>
-                    </div>
-                    <div class="spec-item" id="inspServiceRow" style="display: none;">
-                        <div class="spec-label">Linked Windows Service</div>
-                        <div class="spec-val" id="inspService" style="color: #c084fc;">-</div>
+                    <div class="spec-grid">
+                        <div class="spec-item">
+                            <div class="spec-label">PID</div>
+                            <div class="spec-val" id="inspPid">-</div>
+                        </div>
+                        <div class="spec-item">
+                            <div class="spec-label">Priority</div>
+                            <div class="spec-val" id="inspPrio">-</div>
+                        </div>
+                        <div class="spec-item full-span">
+                            <div class="spec-label">Memory (Working Set)</div>
+                            <div class="spec-val" id="inspRam">-</div>
+                        </div>
+                        <div class="spec-item full-span">
+                            <div class="spec-label">CPU Usage &amp; Runtime</div>
+                            <div class="spec-val" id="inspCpu">-</div>
+                        </div>
+                        <div class="spec-item full-span" id="inspServiceRow" style="display: none;">
+                            <div class="spec-label">Windows Service</div>
+                            <div class="spec-val" id="inspService" style="color: var(--accent-purple);">-</div>
+                        </div>
                     </div>
 
                     <div class="inspector-policy-toggle-group">
                         <div class="toggle-switch-card" onclick="toggleInspectorPolicy('efficiency')">
                             <div class="toggle-info">
                                 <h4>Efficiency Mode (EcoQoS)</h4>
-                                <p>Clamp CPU cores to energy-efficient frequency & Idle priority</p>
+                                <p>Clamp CPU frequency &amp; Idle priority</p>
                             </div>
                             <div class="switch-control" id="swEff"></div>
                         </div>
 
                         <div class="toggle-switch-card" onclick="toggleInspectorPolicy('auto_kill_on_close')">
                             <div class="toggle-info">
-                                <h4>Auto-Kill on Window Close</h4>
-                                <p>Terminate background tray workers when main window is closed</p>
+                                <h4>Auto-Kill on Close</h4>
+                                <p>Terminate tray workers when window closes</p>
                             </div>
                             <div class="switch-control switch-amber" id="swAutoKill"></div>
                         </div>
 
                         <div class="toggle-switch-card" onclick="toggleInspectorPolicy('ban_from_background')">
                             <div class="toggle-info">
-                                <h4>Quarantine Background Spawns</h4>
-                                <p>Kill process immediately if detected without an active session</p>
+                                <h4>Quarantine Background</h4>
+                                <p>Kill immediately if spawned without window</p>
                             </div>
                             <div class="switch-control switch-rose" id="swBanned"></div>
                         </div>
                     </div>
 
                     <div class="inspector-actions">
-                        <button class="btn-danger-wide" onclick="terminateSelected(false)">Terminate PID
-                            Instance</button>
-                        <button class="btn-danger-wide" style="background: rgba(244, 63, 94, 0.15);"
-                            onclick="terminateSelected(true)">Terminate Entire Process Tree</button>
+                        <button class="btn-danger-wide" onclick="terminateSelected(false)">End Task (PID)</button>
+                        <button class="btn-danger-wide" style="background: rgba(255, 69, 58, 0.18);"
+                            onclick="terminateSelected(true)">End Process Tree</button>
                     </div>
                 </div>
             </div>
@@ -1221,100 +1399,95 @@
         let activeScope = 'all';
         let activeSortKey = 'ram_desc';
         let inspectedProc = null;
-        let toastTimer = null;
-        let filterDebounceTimer = null;
-        let isRefreshingCore = false;
-        let isFetchingMemory = false;
-        let isCheckingStatus = false;
+        const expandedGroups = new Set();
 
-        function escapeHtml(str) {
-            return String(str == null ? '' : str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function normalizeRuleName(name) {
-            return (name || '').toLowerCase().trim().replace(/\.exe$/i, '');
-        }
+        const ECO_LEAF_SVG = `<span class="eco-leaf-icon" title="Efficiency Mode (EcoQoS)"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66l.95-2.3c.48.17.98.3 1.34.3C19 20 22 3 22 3c-1 2-8 2.25-13 3.25S2 11.5 2 13.5s1.75 3.75 1.75 3.75C7 8 17 8 17 8Z"/></svg></span>`;
+        const CHEVRON_SVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
 
         function notify(msg) {
             const el = document.getElementById('toastAlert');
-            if (!el) return;
             el.innerText = msg;
             el.style.display = 'block';
-            if (toastTimer) clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                el.style.display = 'none';
-                toastTimer = null;
-            }, 2400);
+            setTimeout(() => { el.style.display = 'none'; }, 2400);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function getCpuHeatClass(pct) {
+            if (pct >= 45) return 'heat-hot';
+            if (pct >= 18) return 'heat-med';
+            if (pct >= 4) return 'heat-warm';
+            return 'heat-low';
+        }
+
+        function getRamHeatClass(mb) {
+            if (mb >= 1500) return 'heat-hot';
+            if (mb >= 600) return 'heat-med';
+            if (mb >= 150) return 'heat-warm';
+            return 'heat-low';
+        }
+
+        function toggleGroupExpand(groupKey, event) {
+            if (event) event.stopPropagation();
+            if (expandedGroups.has(groupKey)) {
+                expandedGroups.delete(groupKey);
+            } else {
+                expandedGroups.add(groupKey);
+            }
+            renderLedger();
         }
 
         async function fetchSystemMemory() {
-            if (isFetchingMemory) return;
-            isFetchingMemory = true;
             try {
                 const res = await fetch(API_BASE + '/api/system');
                 if (res.ok) {
                     const data = await res.json();
-                    if (Number.isFinite(data.percentUsed)) {
-                        const pct = Math.max(0, Math.min(100, data.percentUsed));
-                        document.getElementById('memBar').style.width = `${pct}%`;
-                        document.getElementById('memText').innerText = `${data.usedGb} / ${data.totalGb} GB (${pct}%)`;
+                    document.getElementById('memBar').style.width = `${data.percentUsed}%`;
+                    document.getElementById('memText').innerText = `${data.usedGb} / ${data.totalGb} GB (${data.percentUsed}%)`;
+                    if (typeof data.cpuPercent === 'number') {
+                        const cpuEl = document.getElementById('sysCpuText');
+                        if (cpuEl) cpuEl.innerText = `${data.cpuPercent.toFixed(1)}%`;
                     }
                 }
             } catch (e) { }
-            finally {
-                isFetchingMemory = false;
-            }
         }
 
         async function refreshCoreData() {
-            if (isRefreshingCore) return;
-            isRefreshingCore = true;
             try {
                 const [pRes, rRes] = await Promise.all([
                     fetch(API_BASE + '/api/processes'),
                     fetch(API_BASE + '/api/rules')
                 ]);
 
-                if (!pRes.ok || !rRes.ok) {
-                    throw new Error(`HTTP ${pRes.status}/${rRes.status}`);
-                }
+                liveProcesses = await pRes.json();
+                systemRules = await rRes.json();
 
-                const [procsData, rulesData] = await Promise.all([pRes.json(), rRes.json()]);
-                if (!Array.isArray(procsData)) {
-                    throw new Error('Invalid process list response');
-                }
-
-                liveProcesses = procsData;
-                systemRules = rulesData || { efficiency: [], normal: [], auto_kill_on_close: [], ban_from_background: [] };
-
-                if (inspectedProc) {
-                    const refreshed = liveProcesses.find(p => p && p.pid === inspectedProc.pid);
-                    if (refreshed) {
-                        inspectProcess(refreshed, true);
-                    } else {
-                        closeInspector(true);
-                    }
-                }
+                const totalCpu = Math.min(100, (liveProcesses || []).reduce((acc, p) => acc + ((p && p.cpuPercent) || 0), 0));
+                const cpuEl = document.getElementById('sysCpuText');
+                if (cpuEl) cpuEl.innerText = `${totalCpu.toFixed(1)}%`;
 
                 updateKPIs();
                 renderLedger();
+                if (inspectedProc) {
+                    const refreshed = liveProcesses.find(p => p.pid === inspectedProc.pid);
+                    if (refreshed) inspectProcess(refreshed);
+                }
             } catch (err) {
                 console.error('Core sync error:', err);
-            } finally {
-                isRefreshingCore = false;
             }
         }
 
         function updateKPIs() {
             const effProcs = (liveProcesses || []).filter(p => p && p.isEfficiency).length;
             const servicesProcs = (liveProcesses || []).filter(p => p && p.isService).length;
-            const uniqueAutoKill = new Set(((systemRules && systemRules.auto_kill_on_close) || []).map(r => normalizeRuleName(r)).filter(Boolean)).size;
-            const uniqueBanned = new Set(((systemRules && systemRules.ban_from_background) || []).map(r => normalizeRuleName(r)).filter(Boolean)).size;
+            const uniqueAutoKill = new Set(((systemRules && systemRules.auto_kill_on_close) || []).map(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim()).filter(Boolean)).size;
+            const uniqueBanned = new Set(((systemRules && systemRules.ban_from_background) || []).map(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim()).filter(Boolean)).size;
 
             const setBadge = (id, val) => {
                 const el = document.getElementById(id);
@@ -1328,7 +1501,6 @@
             setBadge('cntAutoKill', uniqueAutoKill);
             setBadge('cntBanned', uniqueBanned);
 
-            // Legacy KPI element compatibility guards
             setBadge('kpiTotal', totalProcs);
             setBadge('kpiEff', effProcs);
             setBadge('kpiAutoKill', uniqueAutoKill);
@@ -1338,17 +1510,17 @@
         function selectFilter(scope) {
             activeScope = scope;
             document.querySelectorAll('.matrix-tab').forEach(t => {
-                t.classList.toggle('active', t.getAttribute('data-filter') === scope);
+                if (t.getAttribute('data-filter') === scope) {
+                    t.classList.add('active');
+                } else {
+                    t.classList.remove('active');
+                }
             });
             renderLedger();
         }
 
         function handleFilterChange() {
-            if (filterDebounceTimer) clearTimeout(filterDebounceTimer);
-            filterDebounceTimer = setTimeout(() => {
-                filterDebounceTimer = null;
-                renderLedger();
-            }, 120);
+            renderLedger();
         }
 
         function handleSortChange() {
@@ -1362,8 +1534,7 @@
             if (key === 'cpu') activeSortKey = activeSortKey === 'cpu_desc' ? 'cpu_asc' : 'cpu_desc';
             if (key === 'name') activeSortKey = activeSortKey === 'name_asc' ? 'name_desc' : 'name_asc';
             if (key === 'pid') activeSortKey = activeSortKey === 'pid_asc' ? 'pid_desc' : 'pid_asc';
-            const sortSelect = document.getElementById('sortSelect');
-            if (sortSelect) sortSelect.value = activeSortKey;
+            document.getElementById('sortSelect').value = activeSortKey;
             renderLedger();
         }
 
@@ -1388,59 +1559,210 @@
             });
         }
 
-        function matchesRuleSet(ruleNorm, set) {
-            if (!ruleNorm || !set || set.size === 0) return false;
-            for (const item of set) {
-                if (item === ruleNorm) return true;
-                if (item.length >= 4 && ruleNorm.length >= 4 && (item.includes(ruleNorm) || ruleNorm.includes(item))) {
-                    return true;
+        function buildPolicyCapsules(p, isRunning) {
+            const caps = [];
+            if (!isRunning) {
+                caps.push(`<span class="tag-capsule tag-stopped">STOPPED</span>`);
+            }
+            if (p.permanentMode === 'efficiency') {
+                if (isRunning && !p.isEfficiency) {
+                    caps.push(`<span class="tag-capsule tag-eff" style="opacity: 0.65;" title="Rule saved; OS EcoQoS is not active (daemon offline or access denied)">ECO-QOS (PENDING)</span>`);
+                } else {
+                    caps.push(`<span class="tag-capsule tag-eff">ECO-QOS</span>`);
                 }
             }
-            return false;
+            else if (p.permanentMode === 'normal') caps.push(`<span class="tag-capsule tag-norm">FULL-CLOCK</span>`);
+            if (p.isAutoKillOnClose) caps.push(`<span class="tag-capsule tag-autokill">AUTO-KILL</span>`);
+            if (p.isBannedFromBackground) caps.push(`<span class="tag-capsule tag-banned">QUARANTINE</span>`);
+            if (caps.length === 0 && isRunning) {
+                caps.push(`<span class="tag-capsule tag-running">RUNNING</span>`);
+            }
+            return caps.join(' ');
+        }
+
+        function renderProcessRow(p, options = {}) {
+            const { isChild = false, groupKey = null, groupCount = 1, isExpanded = false } = options;
+            const isRunning = p.isRunning !== false;
+            const isSelected = inspectedProc && inspectedProc.pid === p.pid && isRunning;
+            const rowClass = [
+                isChild ? 'child-row' : '',
+                isSelected ? 'selected-row' : ''
+            ].filter(Boolean).join(' ');
+
+            const glyphClass = !isRunning ? 'active-default' : (p.isEfficiency ? 'active-eff' : (p.permanentMode === 'normal' ? 'active-norm' : 'active-default'));
+            const safeName = (p.name || '').replace(/'/g, "\\'");
+            const effectiveTarget = p.ruleTarget !== undefined ? p.ruleTarget : p.baseName;
+            const safeBase = (effectiveTarget || '').replace(/'/g, "\\'");
+            const isSharedSvchost = (p.baseName || '').toLowerCase() === 'svchost' && !effectiveTarget;
+            const safeGroup = (groupKey || '').replace(/'/g, "\\'");
+
+            const chevronHtml = (!isChild && groupCount > 1 && groupKey)
+                ? `<button class="btn-chevron ${isExpanded ? 'is-expanded' : ''}" onclick="toggleGroupExpand('${safeGroup}', event)" title="${isExpanded ? 'Collapse' : 'Expand'} ${groupCount} instances">${CHEVRON_SVG}</button>`
+                : `<span class="chevron-spacer"></span>`;
+
+            const countPill = (!isChild && groupCount > 1)
+                ? `<span class="group-count-pill">${groupCount}</span>`
+                : '';
+
+            const leafHtml = (isRunning && p.isEfficiency) ? ECO_LEAF_SVG : '';
+            const serviceTag = p.isService ? `<span class="tag-capsule tag-service">SVC</span>` : '';
+            const detailText = p.serviceDescription || p.windowTitle || (isChild ? `PID ${p.pid}` : '');
+            const subDesc = detailText
+                ? `<div class="cell-subtext" title="${escapeHtml(detailText)}">${escapeHtml(detailText)}</div>`
+                : '';
+
+            const cpuPct = p.cpuPercent || 0;
+            const ramMb = p.ramMb || 0;
+            const cpuCellClass = isRunning ? getCpuHeatClass(cpuPct) : 'heat-low';
+            const ramCellClass = isRunning ? getRamHeatClass(ramMb) : 'heat-low';
+
+            const cpuPctDisplay = isRunning ? `${cpuPct.toFixed(1)}%` : '-';
+            const ramDisplay = isRunning ? `${ramMb.toFixed(1)} MB` : '-';
+            const cpuSecDisplay = isRunning ? `${(p.cpuSec || 0).toFixed(1)}s` : '-';
+            const statusDisplay = isRunning ? (p.priority || 'Normal') : 'Stopped';
+
+            let actionControls = '';
+            if (isSharedSvchost) {
+                actionControls += `
+                    <button class="btn-act" disabled title="Shared svchost.exe hosts multiple services; individual EcoQoS is unavailable" style="opacity: 0.4; cursor: not-allowed;">
+                        Shared Host
+                    </button>
+                `;
+            } else if (activeScope === 'banned') {
+                actionControls += `
+                    <button class="btn-act ${p.isBannedFromBackground ? 'is-active-banned' : ''}"
+                            onclick="executePolicyToggle('${safeBase}', 'ban_from_background', ${!p.isBannedFromBackground})"
+                            title="Toggle Background Quarantine">
+                        Quarantine
+                    </button>
+                    <button class="btn-act ${p.isAutoKillOnClose ? 'is-active-autokill' : ''}"
+                            onclick="executePolicyToggle('${safeBase}', 'auto_kill_on_close', ${!p.isAutoKillOnClose})"
+                            title="Auto-terminate when window closes">
+                        Auto-Kill
+                    </button>
+                `;
+            } else if (!p.isService) {
+                actionControls += `
+                    <button class="btn-act ${p.isAutoKillOnClose ? 'is-active-autokill' : ''}"
+                            onclick="executePolicyToggle('${safeBase}', 'auto_kill_on_close', ${!p.isAutoKillOnClose})"
+                            title="Auto-terminate when window closes">
+                        Auto-Kill
+                    </button>
+                `;
+            }
+
+            if (isRunning && !isSharedSvchost) {
+                actionControls += `
+                    <button class="btn-act ${p.permanentMode === 'efficiency' ? 'is-active-eff' : ''}"
+                            onclick="executePolicyToggle('${safeBase}', 'efficiency', ${p.permanentMode !== 'efficiency'})"
+                            title="${p.permanentMode === 'efficiency' && !p.isEfficiency ? 'Rule saved, but OS EcoQoS is not active (daemon offline or access denied)' : 'Toggle EcoQoS Efficiency Lock'}">
+                        ${p.permanentMode === 'efficiency' ? (p.isEfficiency ? 'Eco-Locked' : 'Eco-Pending') : 'EcoQoS'}
+                    </button>
+                `;
+            }
+
+            if (isRunning) {
+                if (!isChild && groupCount > 1) {
+                    actionControls += `
+                        <button class="btn-act btn-act-danger" onclick="executeKill(${p.pid}, '${safeName}', true)" title="End All ${groupCount} Processes">
+                            End Tree
+                        </button>
+                    `;
+                } else {
+                    actionControls += `
+                        <button class="btn-act btn-act-danger" onclick="executeKill(${p.pid}, '${safeName}', false)" title="End PID ${p.pid}">
+                            End
+                        </button>
+                    `;
+                }
+            } else {
+                actionControls += `
+                    <button class="btn-act btn-act-danger" disabled title="Process not running" style="opacity: 0.35; cursor: not-allowed; pointer-events: none;">
+                        End
+                    </button>
+                `;
+            }
+
+            const rowClickAttr = isRunning
+                ? ((!isChild && groupCount > 1 && groupKey)
+                    ? `onclick="toggleGroupExpand('${safeGroup}', event)"`
+                    : `onclick="inspectProcessByPid(${p.pid})"`)
+                : `style="cursor: default;"`;
+
+            return `
+                <tr class="${rowClass}" data-pid="${p.pid}" ${rowClickAttr}>
+                    <td>
+                        <div class="cell-entity ${isChild ? 'is-child' : ''}">
+                            ${chevronHtml}
+                            <div class="status-glyph ${glyphClass}"></div>
+                            <div class="entity-name-col">
+                                <div class="entity-title-row">
+                                    <span style="font-weight: ${isChild ? '400' : '500'};">${escapeHtml(p.name)}</span>
+                                    ${countPill}
+                                    ${leafHtml}
+                                    ${serviceTag}
+                                </div>
+                                ${subDesc}
+                            </div>
+                        </div>
+                    </td>
+                    <td class="metric-cell ${cpuCellClass}">${cpuPctDisplay}</td>
+                    <td class="metric-cell ${ramCellClass}">${ramDisplay}</td>
+                    <td class="metric-cell heat-low">${cpuSecDisplay}</td>
+                    <td style="color: var(--text-secondary); font-size: 11.5px;">${escapeHtml(statusDisplay)}</td>
+                    <td>${buildPolicyCapsules(p, isRunning)}</td>
+                    <td class="actions-col" onclick="event.stopPropagation()">
+                        <div class="action-cluster">
+                            ${actionControls}
+                        </div>
+                    </td>
+                </tr>
+            `;
         }
 
         function renderLedger() {
             const query = (document.getElementById('filterInput').value || '').trim().toLowerCase();
             const tbody = document.getElementById('ledgerBody');
-            if (!tbody) return;
 
-            // Start with live processes
-            const itemsToDisplay = [...(liveProcesses || [])];
+            let itemsToDisplay = [...(liveProcesses || [])];
 
             // Synthesize persistent rows for configured rules when viewing Auto-Kill or Quarantined tabs
             if (activeScope === 'autokill' || activeScope === 'banned') {
-                const autoKillSet = new Set(((systemRules && systemRules.auto_kill_on_close) || []).map(normalizeRuleName).filter(Boolean));
-                const banSet = new Set(((systemRules && systemRules.ban_from_background) || []).map(normalizeRuleName).filter(Boolean));
-                const effSet = new Set(((systemRules && systemRules.efficiency) || []).map(normalizeRuleName).filter(Boolean));
-                const normSet = new Set(((systemRules && systemRules.normal) || []).map(normalizeRuleName).filter(Boolean));
-
-                const targetRules = activeScope === 'autokill' ? autoKillSet : banSet;
-                for (const ruleNorm of targetRules) {
+                const autoKillRules = ((systemRules && systemRules.auto_kill_on_close) || []).map(r => (r || '').toLowerCase().trim().replace(/\.exe$/i, '')).filter(Boolean);
+                const banRules = ((systemRules && systemRules.ban_from_background) || []).map(r => (r || '').toLowerCase().trim().replace(/\.exe$/i, '')).filter(Boolean);
+                const autoKillSet = new Set(autoKillRules);
+                const banSet = new Set(banRules);
+                const rules = activeScope === 'autokill' ? autoKillRules : banRules;
+                const seen = new Set();
+                for (const ruleNorm of rules) {
+                    if (!ruleNorm || seen.has(ruleNorm)) continue;
+                    seen.add(ruleNorm);
                     const isRunning = (liveProcesses || []).some(p => {
                         if (!p) return false;
-                        const b = normalizeRuleName(p.baseName);
-                        const r = normalizeRuleName(p.rawName);
+                        const b = (p.baseName || '').toLowerCase().trim().replace(/\.exe$/i, '');
+                        const r = (p.rawName || '').toLowerCase().trim().replace(/\.exe$/i, '');
                         if (b === ruleNorm || r === ruleNorm) return true;
                         if (b && b.length >= 4 && ruleNorm.length >= 4 && (b.includes(ruleNorm) || ruleNorm.includes(b))) return true;
                         return false;
                     });
                     if (!isRunning) {
-                        const permMode = matchesRuleSet(ruleNorm, normSet) ? 'normal' : (matchesRuleSet(ruleNorm, effSet) ? 'efficiency' : 'default');
                         itemsToDisplay.push({
                             pid: '-',
                             name: `${ruleNorm}.exe`,
                             rawName: `${ruleNorm}.exe`,
                             baseName: ruleNorm,
+                            ruleTarget: ruleNorm,
                             serviceDescription: '',
                             isService: false,
                             hasWindow: false,
                             ramMb: 0,
                             cpuSec: 0,
+                            cpuPercent: 0,
                             priority: '-',
-                            isEfficiency: permMode === 'efficiency',
-                            permanentMode: permMode,
-                            isAutoKillOnClose: matchesRuleSet(ruleNorm, autoKillSet),
-                            isBannedFromBackground: matchesRuleSet(ruleNorm, banSet),
+                            isEfficiency: false,
+                            permanentMode: 'none',
+                            isAutoKillOnClose: autoKillSet.has(ruleNorm),
+                            isBannedFromBackground: banSet.has(ruleNorm),
                             isRunning: false,
                             isSynthesized: true
                         });
@@ -1449,16 +1771,14 @@
             }
 
             // Filter by search query and active tab
-            let filtered = itemsToDisplay.filter(p => {
+            const filtered = itemsToDisplay.filter(p => {
                 if (!p) return false;
-                if (query) {
-                    const match = (p.name && p.name.toLowerCase().includes(query)) ||
-                        (p.rawName && p.rawName.toLowerCase().includes(query)) ||
-                        (p.serviceDescription && p.serviceDescription.toLowerCase().includes(query)) ||
-                        (p.baseName && p.baseName.toLowerCase().includes(query)) ||
-                        (p.pid !== '-' && String(p.pid).includes(query));
-                    if (!match) return false;
-                }
+                const match = (p.name && p.name.toLowerCase().includes(query)) ||
+                    (p.rawName && p.rawName.toLowerCase().includes(query)) ||
+                    (p.serviceDescription && p.serviceDescription.toLowerCase().includes(query)) ||
+                    (p.baseName && p.baseName.toLowerCase().includes(query)) ||
+                    (p.pid !== '-' && String(p.pid).includes(query));
+                if (!match) return false;
 
                 if (activeScope === 'efficiency') return p.isEfficiency;
                 if (activeScope === 'services') return p.isService;
@@ -1467,167 +1787,128 @@
                 return true;
             });
 
-            filtered = sortDataSet(filtered);
-
             if (filtered.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="7" class="empty-placeholder">No matching system entities found.</td></tr>`;
                 return;
             }
 
-            let peakRam = 64;
-            for (const p of (liveProcesses || [])) {
-                if (p && p.ramMb > peakRam) peakRam = p.ramMb;
+            // Group running processes by executable baseName (Task Manager style)
+            const groupMap = new Map();
+            const stoppedRows = [];
+
+            for (const p of filtered) {
+                if (p.isRunning === false) {
+                    stoppedRows.push(p);
+                    continue;
+                }
+                const rawKey = (p.baseName || p.rawName || p.name || String(p.pid)).toLowerCase().replace(/\.exe$/i, '');
+                const key = rawKey === 'svchost' ? `svchost_${p.pid}` : rawKey;
+                if (!groupMap.has(key)) {
+                    groupMap.set(key, []);
+                }
+                groupMap.get(key).push(p);
             }
 
-            const rowsHtml = new Array(filtered.length);
-            for (let i = 0; i < filtered.length; i++) {
-                const p = filtered[i];
-                const isRunning = p.isRunning !== false;
-                const isSelected = inspectedProc && inspectedProc.pid === p.pid && isRunning;
-                const rowClass = isSelected ? 'selected-row' : '';
-                const glyphClass = !isRunning ? 'active-default' : (p.permanentMode === 'efficiency' ? 'active-eff' : (p.permanentMode === 'normal' ? 'active-norm' : 'active-default'));
-
-                let policyString = isRunning
-                    ? '<span class="tag-capsule tag-running">RUNNING</span>'
-                    : '<span class="tag-capsule tag-stopped">STOPPED</span>';
-
-                if (p.permanentMode === 'efficiency') policyString += ' <span class="tag-capsule tag-eff">ECO-QOS</span>';
-                else if (p.permanentMode === 'normal') policyString += ' <span class="tag-capsule tag-norm">FULL-CLOCK</span>';
-
-                if (p.isAutoKillOnClose) policyString += ' <span class="tag-capsule tag-autokill">AUTO-KILL</span>';
-                if (p.isBannedFromBackground) policyString += ' <span class="tag-capsule tag-banned">QUARANTINE</span>';
-
-                const attrName = escapeHtml(p.name || '');
-                const attrBase = escapeHtml(p.baseName || '');
-                const serviceTag = p.isService ? '<span class="tag-capsule tag-service">SERVICE</span>' : '';
-                const safeSvcDesc = p.serviceDescription ? escapeHtml(p.serviceDescription) : '';
-                const subDesc = safeSvcDesc ? `<div class="cell-subtext" title="${safeSvcDesc}">${safeSvcDesc}</div>` : '';
-
-                const memRatio = isRunning ? Math.min(100, Math.round(((p.ramMb || 0) / peakRam) * 100)) : 0;
-                const ramCell = isRunning ? `
-                    <div class="mem-meter-cell">
-                        <span class="tabular-val" style="color: var(--text-heading); font-weight: 500;">${((p.ramMb || 0)).toFixed(1)} MB</span>
-                        <div class="mem-visual-track">
-                            <div class="mem-visual-fill" style="width: ${memRatio}%;"></div>
-                        </div>
-                    </div>
-                ` : `
-                    <div class="mem-meter-cell">
-                        <span class="tabular-val" style="color: var(--text-muted); font-weight: 500;">-</span>
-                    </div>
-                `;
-
-                const cpuDisplay = isRunning ? `${(p.cpuSec || 0).toFixed(1)}s` : '-';
-                const prioDisplay = isRunning ? escapeHtml(p.priority) : '-';
-
-                let actionControls = '';
-                if (activeScope === 'banned') {
-                    actionControls += `
-                        <button class="btn-act ${p.isBannedFromBackground ? 'is-active-banned' : ''}"
-                                data-action="policy" data-base="${attrBase}" data-mode="ban_from_background" data-enabled="${!p.isBannedFromBackground}"
-                                title="Toggle Background Quarantine">
-                            Quarantine
-                        </button>
-                        <button class="btn-act ${p.isAutoKillOnClose ? 'is-active-autokill' : ''}"
-                                data-action="policy" data-base="${attrBase}" data-mode="auto_kill_on_close" data-enabled="${!p.isAutoKillOnClose}"
-                                title="Auto-terminate when window closes">
-                            Auto-Kill
-                        </button>
-                    `;
+            const entries = [];
+            for (const [key, children] of groupMap.entries()) {
+                sortDataSet(children);
+                if (children.length === 1) {
+                    entries.push({
+                        isGroup: false,
+                        groupKey: key,
+                        summary: children[0],
+                        children,
+                        ramMb: children[0].ramMb || 0,
+                        cpuSec: children[0].cpuSec || 0,
+                        cpuPercent: children[0].cpuPercent || 0,
+                        name: children[0].name || '',
+                        pid: children[0].pid
+                    });
                 } else {
-                    actionControls += `
-                        <button class="btn-act ${p.isAutoKillOnClose ? 'is-active-autokill' : ''}"
-                                data-action="policy" data-base="${attrBase}" data-mode="auto_kill_on_close" data-enabled="${!p.isAutoKillOnClose}"
-                                title="Auto-terminate when window closes">
-                            Auto-Kill
-                        </button>
-                    `;
+                    const totalRam = children.reduce((s, c) => s + (c.ramMb || 0), 0);
+                    const totalCpuSec = children.reduce((s, c) => s + (c.cpuSec || 0), 0);
+                    const totalCpuPct = Math.min(100, children.reduce((s, c) => s + (c.cpuPercent || 0), 0));
+                    const anyEff = children.some(c => c.isEfficiency);
+                    const anyAutoKill = children.some(c => c.isAutoKillOnClose);
+                    const anyBanned = children.some(c => c.isBannedFromBackground);
+                    const anySvc = children.some(c => c.isService);
+                    const lead = children[0];
+                    const titledChild = children.find(c => c.windowTitle);
+                    const groupLabel = key === 'svchost' ? 'Service Host (svchost.exe)' : (lead.rawName || lead.name);
+
+                    const summary = {
+                        pid: lead.pid,
+                        name: groupLabel,
+                        rawName: lead.rawName,
+                        baseName: lead.baseName,
+                        serviceDescription: anySvc ? `${children.length} background services` : '',
+                        windowTitle: titledChild ? titledChild.windowTitle : '',
+                        isService: anySvc,
+                        ramMb: totalRam,
+                        cpuSec: totalCpuSec,
+                        cpuPercent: totalCpuPct,
+                        priority: lead.priority,
+                        isEfficiency: anyEff,
+                        permanentMode: lead.permanentMode,
+                        isAutoKillOnClose: anyAutoKill,
+                        isBannedFromBackground: anyBanned,
+                        isRunning: true
+                    };
+                    entries.push({
+                        isGroup: true,
+                        groupKey: key,
+                        summary,
+                        children,
+                        ramMb: totalRam,
+                        cpuSec: totalCpuSec,
+                        cpuPercent: totalCpuPct,
+                        name: groupLabel,
+                        pid: lead.pid
+                    });
                 }
-
-                if (isRunning) {
-                    actionControls += `
-                        <button class="btn-act ${p.permanentMode === 'efficiency' ? 'is-active-eff' : ''}"
-                                data-action="policy" data-base="${attrBase}" data-mode="efficiency" data-enabled="${p.permanentMode !== 'efficiency'}"
-                                title="Toggle EcoQoS Efficiency Lock">
-                            ${p.permanentMode === 'efficiency' ? 'Eco-Locked' : 'EcoQoS'}
-                        </button>
-                        <button class="btn-act btn-act-danger" data-action="kill" data-pid="${p.pid}" data-name="${attrName}" data-tree="false" title="End PID">
-                            End
-                        </button>
-                        <button class="btn-act btn-act-danger" data-action="kill" data-pid="${p.pid}" data-name="${attrName}" data-tree="true" title="End Tree">
-                            Tree
-                        </button>
-                    `;
-                } else {
-                    actionControls += `
-                        <button class="btn-act btn-act-danger" disabled title="Process not running">End</button>
-                        <button class="btn-act btn-act-danger" disabled title="Process not running">Tree</button>
-                    `;
-                }
-
-                const rowAttr = isRunning ? `data-pid="${p.pid}"` : 'style="cursor: default;"';
-
-                rowsHtml[i] = `
-                    <tr class="${rowClass}" ${rowAttr}>
-                        <td>
-                            <div class="cell-entity">
-                                <div class="status-glyph ${glyphClass}"></div>
-                                <div class="entity-name-col">
-                                    <div class="entity-title-row">
-                                        <span style="font-weight: 500;">${attrName}</span>
-                                        ${serviceTag}
-                                    </div>
-                                    ${subDesc}
-                                </div>
-                            </div>
-                        </td>
-                        <td class="tabular-val" style="color: var(--text-muted);">${isRunning ? `${(p.cpuPercent || 0).toFixed(1)}%` : '-'}</td>
-                        <td>${ramCell}</td>
-                        <td class="tabular-val" style="color: var(--text-muted);">${cpuDisplay}</td>
-                        <td style="color: var(--text-muted); font-size: 11px; font-weight: 500;">${prioDisplay}</td>
-                        <td>${policyString}</td>
-                        <td>
-                            <div class="action-cluster">
-                                ${actionControls}
-                            </div>
-                        </td>
-                    </tr>
-                `;
             }
 
-            tbody.innerHTML = rowsHtml.join('');
+            for (const s of stoppedRows) {
+                entries.push({
+                    isGroup: false,
+                    groupKey: null,
+                    summary: s,
+                    children: [s],
+                    ramMb: 0,
+                    cpuSec: 0,
+                    cpuPercent: 0,
+                    name: s.name || '',
+                    pid: '-'
+                });
+            }
+
+            sortDataSet(entries);
+
+            const htmlRows = [];
+            for (const entry of entries) {
+                if (!entry.isGroup) {
+                    htmlRows.push(renderProcessRow(entry.summary, { isChild: false, groupKey: entry.groupKey, groupCount: 1 }));
+                } else {
+                    const isExpanded = expandedGroups.has(entry.groupKey);
+                    htmlRows.push(renderProcessRow(entry.summary, {
+                        isChild: false,
+                        groupKey: entry.groupKey,
+                        groupCount: entry.children.length,
+                        isExpanded
+                    }));
+                    if (isExpanded) {
+                        for (const child of entry.children) {
+                            htmlRows.push(renderProcessRow(child, { isChild: true, groupKey: entry.groupKey, groupCount: 1 }));
+                        }
+                    }
+                }
+            }
+
+            tbody.innerHTML = htmlRows.join('');
         }
 
-        // Single delegated event listener for table rows & action buttons
-        document.getElementById('ledgerBody').addEventListener('click', (e) => {
-            const btn = e.target.closest('button[data-action]');
-            if (btn) {
-                e.stopPropagation();
-                if (btn.disabled) return;
-                const action = btn.getAttribute('data-action');
-                if (action === 'policy') {
-                    const base = btn.getAttribute('data-base');
-                    const mode = btn.getAttribute('data-mode');
-                    const enabled = btn.getAttribute('data-enabled') === 'true';
-                    executePolicyToggle(base, mode, enabled);
-                } else if (action === 'kill') {
-                    const pid = parseInt(btn.getAttribute('data-pid'), 10);
-                    const name = btn.getAttribute('data-name');
-                    const closeAll = btn.getAttribute('data-tree') === 'true';
-                    executeKill(pid, name, closeAll);
-                }
-                return;
-            }
-
-            const row = e.target.closest('tr[data-pid]');
-            if (row) {
-                const pid = parseInt(row.getAttribute('data-pid'), 10);
-                if (Number.isFinite(pid)) inspectProcessByPid(pid);
-            }
-        });
-
         function inspectProcessByPid(pid) {
-            const proc = liveProcesses.find(p => p && p.pid === pid);
+            const proc = liveProcesses.find(p => p.pid === pid);
             if (proc) inspectProcess(proc);
         }
 
@@ -1635,11 +1916,11 @@
 
         function isProtectedApp(name) {
             if (!name) return false;
-            const lower = normalizeRuleName(name);
+            const lower = name.toLowerCase().trim().replace(/\.exe$/i, '');
             return PROTECTED_CORE.some(p => lower === p || lower.includes(p) || p.includes(lower));
         }
 
-        function inspectProcess(p, skipRender = false) {
+        function inspectProcess(p) {
             inspectedProc = p;
             document.getElementById('ledgerSplit').classList.add('has-inspector');
             const pane = document.getElementById('inspectorPane');
@@ -1647,11 +1928,11 @@
 
             const isProtected = isProtectedApp(p.baseName);
 
-            document.getElementById('inspName').innerHTML = `${escapeHtml(p.name)} ${isProtected ? '<span class="tag-capsule tag-norm" style="color: #38bdf8; border-color: rgba(56,189,248,0.3);">PROTECTED CORE</span>' : ''}`;
+            document.getElementById('inspName').innerHTML = `${escapeHtml(p.name)} ${isProtected ? '<span class="tag-capsule tag-norm">PROTECTED</span>' : ''}`;
             document.getElementById('inspPid').innerText = p.pid;
             document.getElementById('inspRam').innerText = `${((p.ramMb || 0)).toFixed(1)} MB (${(((p.ramMb || 0)) / 1024).toFixed(2)} GB)`;
             document.getElementById('inspCpu').innerText = `${(p.cpuPercent || 0).toFixed(1)}% (${(p.cpuSec || 0).toFixed(2)}s total)`;
-            document.getElementById('inspPrio').innerText = `${p.priority}${p.permanentMode === 'normal' && p.priority === 'Idle' ? ' (App Self-Throttled)' : ''}`;
+            document.getElementById('inspPrio').innerText = `${p.priority}${p.permanentMode === 'normal' && p.priority === 'Idle' ? ' (Self-Throttled)' : ''}`;
 
             const svcRow = document.getElementById('inspServiceRow');
             if (p.isService && p.serviceDescription) {
@@ -1665,7 +1946,6 @@
             document.getElementById('swAutoKill').classList.toggle('is-on', p.isAutoKillOnClose);
             document.getElementById('swBanned').classList.toggle('is-on', p.isBannedFromBackground);
 
-            // Visual styling if protected
             const autoKillCard = document.getElementById('swAutoKill').closest('.toggle-switch-card');
             const banCard = document.getElementById('swBanned').closest('.toggle-switch-card');
             if (isProtected) {
@@ -1676,53 +1956,23 @@
                 banCard.style.opacity = '1';
             }
 
-            if (!skipRender) renderLedger();
+            renderLedger();
         }
 
-        function closeInspector(skipRender = false) {
-            if (!inspectedProc) return;
+        function closeInspector() {
             inspectedProc = null;
             document.getElementById('ledgerSplit').classList.remove('has-inspector');
             document.getElementById('inspectorPane').style.display = 'none';
-            if (!skipRender) renderLedger();
-        }
-
-        function applyOptimisticRuleState(targetName, mode, willEnable) {
-            const normTarget = normalizeRuleName(targetName);
-            for (const p of (liveProcesses || [])) {
-                if (!p) continue;
-                if (normalizeRuleName(p.baseName) === normTarget) {
-                    if (mode === 'efficiency') {
-                        p.permanentMode = willEnable ? 'efficiency' : 'normal';
-                        p.isEfficiency = willEnable;
-                    }
-                    if (mode === 'auto_kill_on_close') p.isAutoKillOnClose = willEnable;
-                    if (mode === 'ban_from_background') p.isBannedFromBackground = willEnable;
-                }
-            }
-
-            if (systemRules) {
-                if (mode === 'auto_kill_on_close') {
-                    if (!systemRules.auto_kill_on_close) systemRules.auto_kill_on_close = [];
-                    if (!willEnable) {
-                        systemRules.auto_kill_on_close = systemRules.auto_kill_on_close.filter(r => normalizeRuleName(r) !== normTarget);
-                    } else if (!systemRules.auto_kill_on_close.some(r => normalizeRuleName(r) === normTarget)) {
-                        systemRules.auto_kill_on_close.push(normTarget);
-                    }
-                } else if (mode === 'ban_from_background') {
-                    if (!systemRules.ban_from_background) systemRules.ban_from_background = [];
-                    if (!willEnable) {
-                        systemRules.ban_from_background = systemRules.ban_from_background.filter(r => normalizeRuleName(r) !== normTarget);
-                    } else if (!systemRules.ban_from_background.some(r => normalizeRuleName(r) === normTarget)) {
-                        systemRules.ban_from_background.push(normTarget);
-                    }
-                }
-            }
+            renderLedger();
         }
 
         async function toggleInspectorPolicy(mode) {
             if (!inspectedProc) return;
-            const targetName = inspectedProc.baseName;
+            const targetName = inspectedProc.ruleTarget !== undefined ? inspectedProc.ruleTarget : inspectedProc.baseName;
+            if (!targetName) {
+                notify('Shared svchost.exe hosts multiple services; individual policy rules are unavailable.');
+                return;
+            }
             const isProtected = isProtectedApp(targetName);
 
             if (isProtected && (mode === 'auto_kill_on_close' || mode === 'ban_from_background')) {
@@ -1745,7 +1995,34 @@
                 inspectedProc.isBannedFromBackground = willEnable;
             }
 
-            applyOptimisticRuleState(targetName, mode, willEnable);
+            const normTarget = (targetName || '').toLowerCase().replace(/\.exe$/i, '').trim();
+            for (const p of (liveProcesses || [])) {
+                if (!p) continue;
+                if ((p.baseName || '').toLowerCase().replace(/\.exe$/i, '').trim() === normTarget) {
+                    if (mode === 'efficiency') p.permanentMode = willEnable ? 'efficiency' : 'normal';
+                    if (mode === 'auto_kill_on_close') p.isAutoKillOnClose = willEnable;
+                    if (mode === 'ban_from_background') p.isBannedFromBackground = willEnable;
+                }
+            }
+
+            if (systemRules) {
+                const cleanTarget = (targetName || '').toLowerCase().replace(/\.exe$/i, '').trim();
+                if (mode === 'auto_kill_on_close') {
+                    if (!systemRules.auto_kill_on_close) systemRules.auto_kill_on_close = [];
+                    if (!willEnable) {
+                        systemRules.auto_kill_on_close = systemRules.auto_kill_on_close.filter(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() !== cleanTarget);
+                    } else if (!systemRules.auto_kill_on_close.some(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() === cleanTarget)) {
+                        systemRules.auto_kill_on_close.push(cleanTarget);
+                    }
+                } else if (mode === 'ban_from_background') {
+                    if (!systemRules.ban_from_background) systemRules.ban_from_background = [];
+                    if (!willEnable) {
+                        systemRules.ban_from_background = systemRules.ban_from_background.filter(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() !== cleanTarget);
+                    } else if (!systemRules.ban_from_background.some(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() === cleanTarget)) {
+                        systemRules.ban_from_background.push(cleanTarget);
+                    }
+                }
+            }
             updateKPIs();
             renderLedger();
 
@@ -1780,10 +2057,37 @@
             if (typeof explicitEnabled === 'boolean') payload.enabled = explicitEnabled;
             const willEnable = payload.enabled !== undefined ? payload.enabled : true;
 
-            applyOptimisticRuleState(name, mode, willEnable);
+            const normName = (name || '').toLowerCase().replace(/\.exe$/i, '').trim();
+            for (const p of (liveProcesses || [])) {
+                if (!p) continue;
+                if ((p.baseName || '').toLowerCase().replace(/\.exe$/i, '').trim() === normName) {
+                    if (mode === 'efficiency') p.permanentMode = willEnable ? 'efficiency' : 'normal';
+                    if (mode === 'auto_kill_on_close') p.isAutoKillOnClose = willEnable;
+                    if (mode === 'ban_from_background') p.isBannedFromBackground = willEnable;
+                }
+            }
 
-            if (inspectedProc && normalizeRuleName(inspectedProc.baseName) === normalizeRuleName(name)) {
-                inspectProcess(inspectedProc, true);
+            if (systemRules) {
+                const cleanTarget = (name || '').toLowerCase().replace(/\.exe$/i, '').trim();
+                if (mode === 'auto_kill_on_close') {
+                    if (!systemRules.auto_kill_on_close) systemRules.auto_kill_on_close = [];
+                    if (!willEnable) {
+                        systemRules.auto_kill_on_close = systemRules.auto_kill_on_close.filter(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() !== cleanTarget);
+                    } else if (!systemRules.auto_kill_on_close.some(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() === cleanTarget)) {
+                        systemRules.auto_kill_on_close.push(cleanTarget);
+                    }
+                } else if (mode === 'ban_from_background') {
+                    if (!systemRules.ban_from_background) systemRules.ban_from_background = [];
+                    if (!willEnable) {
+                        systemRules.ban_from_background = systemRules.ban_from_background.filter(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() !== cleanTarget);
+                    } else if (!systemRules.ban_from_background.some(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() === cleanTarget)) {
+                        systemRules.ban_from_background.push(cleanTarget);
+                    }
+                }
+            }
+
+            if (inspectedProc && (inspectedProc.baseName || '').toLowerCase().replace(/\.exe$/i, '').trim() === normName) {
+                inspectProcess(inspectedProc);
             }
             updateKPIs();
             renderLedger();
@@ -1801,7 +2105,11 @@
                     return;
                 }
                 const actionLabel = typeof payload.enabled === 'boolean' ? (payload.enabled ? 'ENABLED' : 'DISABLED') : 'UPDATED';
-                notify(`${name}: ${mode.replace(/_/g, ' ')} ${actionLabel}`);
+                if (data.osApplied && data.osApplied.matched > 0 && data.osApplied.applied === 0) {
+                    notify(`${name}: rule saved, but OS EcoQoS was denied (run as Administrator)`);
+                } else {
+                    notify(`${name}: ${mode.replace(/_/g, ' ')} ${actionLabel}`);
+                }
                 await refreshCoreData();
             } catch (err) {
                 notify('Policy execution failure: ' + err.message);
@@ -1813,7 +2121,7 @@
             const input = document.getElementById('newRuleTarget');
             const val = (input.value || '').trim();
             if (!val) return;
-            await executePolicyToggle(val, mode, true);
+            await executePolicyToggle(val, mode);
             input.value = '';
         }
 
@@ -1823,7 +2131,6 @@
         }
 
         async function executeKill(pid, name, closeAll) {
-            if (!Number.isFinite(Number(pid)) && !name) return;
             const descriptor = closeAll ? `tree [${name}]` : `PID ${pid}`;
             try {
                 const res = await fetch(API_BASE + '/api/process/kill', {
@@ -1832,11 +2139,7 @@
                     body: JSON.stringify({ pid, name, closeAll })
                 });
                 const data = await res.json();
-                if (!res.ok) {
-                    notify(data.error || data.message || 'Termination rejected');
-                    return;
-                }
-                notify(data.success ? `Terminated ${descriptor}` : `Notice: ${data.message || data.error || 'Unable to terminate'}`);
+                notify(data.success ? `Terminated ${descriptor}` : `Notice: ${data.output}`);
                 if (inspectedProc && inspectedProc.pid === pid) closeInspector();
                 setTimeout(refreshCoreData, 700);
             } catch (err) {
@@ -1851,17 +2154,9 @@
                 document.getElementById('filterInput').focus();
             }
             if (e.key === 'Escape') {
-                const filterInput = document.getElementById('filterInput');
-                let changed = false;
-                if (filterInput && filterInput.value) {
-                    filterInput.value = '';
-                    changed = true;
-                }
-                if (inspectedProc) {
-                    closeInspector(true);
-                    changed = true;
-                }
-                if (changed) renderLedger();
+                document.getElementById('filterInput').value = '';
+                closeInspector();
+                renderLedger();
             }
         });
 
@@ -1869,9 +2164,15 @@
         let isElevatedState = false;
 
         // R2 & R3 Elevation and Update Checkers
+        let elevationDismissed = sessionStorage.getItem('ehub_elev_dismissed') === '1';
+        function dismissElevationBanner() {
+            elevationDismissed = true;
+            sessionStorage.setItem('ehub_elev_dismissed', '1');
+            const banner = document.getElementById('elevationPrompt');
+            if (banner) banner.style.display = 'none';
+        }
+
         async function checkSystemStatus() {
-            if (isCheckingStatus) return;
-            isCheckingStatus = true;
             try {
                 const res = await fetch(API_BASE + '/api/status');
                 if (!res.ok) return;
@@ -1879,11 +2180,7 @@
                 const banner = document.getElementById('elevationPrompt');
                 const btn = document.getElementById('btnElevate');
                 const badge = document.querySelector('.daemon-badge');
-                const verTag = document.getElementById('appVersionTag');
-                if (verTag && data.version) {
-                    verTag.textContent = `v${data.version} Kernel-Opt`;
-                }
-
+                const daemonOnline = Boolean(data.daemonRunning);
                 if (data.elevated) {
                     isElevatedState = true;
                     if (banner) banner.style.display = 'none';
@@ -1894,26 +2191,19 @@
                         btn.textContent = 'Relaunch as Administrator';
                     }
                     if (badge) {
-                        if (data.daemonRunning === false) {
-                            badge.style.color = 'var(--accent-amber)';
-                            badge.style.background = 'var(--accent-amber-faint)';
-                            badge.style.borderColor = 'var(--accent-amber-border)';
-                            badge.innerHTML = '<div class="pulsing-node" style="background: var(--accent-amber); box-shadow: 0 0 6px var(--accent-amber);"></div> DAEMON OFFLINE';
-                        } else {
-                            badge.style.color = 'var(--accent-emerald)';
-                            badge.style.background = 'var(--accent-emerald-faint)';
-                            badge.style.borderColor = 'var(--accent-emerald-border)';
-                            badge.innerHTML = '<div class="pulsing-node"></div> DAEMON ELEVATED';
-                        }
+                        badge.innerHTML = daemonOnline
+                            ? '<div class="pulsing-node"></div> DAEMON ELEVATED'
+                            : '<div class="pulsing-node" style="background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber);"></div> DAEMON OFFLINE (ELEVATED)';
                     }
                     if (elevationPollInterval) {
                         clearInterval(elevationPollInterval);
                         elevationPollInterval = null;
                         notify('Elevation confirmed: running with Administrator privileges.');
+                        refreshCoreData();
                     }
                 } else {
                     isElevatedState = false;
-                    if (banner) banner.style.display = 'flex';
+                    if (banner) banner.style.display = elevationDismissed ? 'none' : 'flex';
                     if (btn) {
                         btn.style.display = 'inline-block';
                         if (!elevationPollInterval) {
@@ -1923,16 +2213,12 @@
                         }
                     }
                     if (badge) {
-                        badge.style.color = 'var(--accent-amber)';
-                        badge.style.background = 'var(--accent-amber-faint)';
-                        badge.style.borderColor = 'var(--accent-amber-border)';
-                        badge.innerHTML = '<div class="pulsing-node" style="background: var(--accent-amber); box-shadow: 0 0 6px var(--accent-amber);"></div> UNPRIVILEGED';
+                        badge.innerHTML = daemonOnline
+                            ? '<div class="pulsing-node" style="background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber);"></div> UNPRIVILEGED'
+                            : '<div class="pulsing-node" style="background: var(--accent-red); box-shadow: 0 0 8px var(--accent-red);"></div> DAEMON OFFLINE';
                     }
                 }
             } catch (e) { }
-            finally {
-                isCheckingStatus = false;
-            }
         }
 
         async function triggerElevation() {
@@ -1968,16 +2254,19 @@
                     setTimeout(checkSystemStatus, 1800);
                     setTimeout(checkSystemStatus, 3000);
                     if (!elevationPollInterval) {
-                        elevationPollInterval = setInterval(checkSystemStatus, 2000);
+                        elevationPollInterval = setInterval(checkSystemStatus, 1000);
                     }
-                    // Reset button if user cancels or elevation is not confirmed after 25s
                     setTimeout(() => {
+                        if (elevationPollInterval && !isElevatedState) {
+                            clearInterval(elevationPollInterval);
+                            elevationPollInterval = null;
+                        }
                         if (btn && btn.style.display !== 'none' && !isElevatedState) {
                             btn.disabled = false;
                             btn.style.opacity = '1';
                             btn.textContent = 'Relaunch as Administrator';
                         }
-                    }, 25000);
+                    }, 12000);
                 } else {
                     notify('Elevation request failed: ' + (data.error || 'Unknown error'));
                     if (btn) {
@@ -2011,72 +2300,21 @@
         }
 
         async function applyUpdate() {
-            const btn = document.getElementById('btnApplyUpdate');
             try {
-                if (btn) {
-                    btn.disabled = true;
-                    btn.style.opacity = '0.6';
-                    btn.textContent = 'Downloading...';
-                }
                 notify('Downloading and staging update...');
-                const dlInit = await fetch(API_BASE + '/api/updates/download', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({})
-                });
-                if (!dlInit.ok) throw new Error('Failed to start update download');
-
-                // Poll download progress until completed (up to ~60s)
-                let completed = false;
-                for (let attempt = 0; attempt < 150; attempt++) {
-                    const stRes = await fetch(API_BASE + '/api/updates/download');
-                    if (stRes.ok) {
-                        const st = await stRes.json();
-                        if (btn && Number.isFinite(st.progress)) {
-                            btn.textContent = `Downloading ${st.progress}%...`;
-                        }
-                        if (st.status === 'completed') {
-                            completed = true;
-                            break;
-                        }
-                    }
-                    await new Promise(r => setTimeout(r, 400));
-                }
-                if (!completed) throw new Error('Update download timed out');
-
-                if (btn) btn.textContent = 'Applying...';
-                const res = await fetch(API_BASE + '/api/updates/apply', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ dryRun: false })
-                });
+                await fetch(API_BASE + '/api/updates/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
+                const res = await fetch(API_BASE + '/api/updates/apply?dryRun=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dryRun: true }) });
                 const data = await res.json();
-                if (!res.ok || !data.success) {
-                    throw new Error(data.error || 'Failed to apply update');
-                }
-                notify(data.message || 'Applying update and restarting...');
+                notify(data.success ? 'Update staged. Ready to restart.' : data.error);
             } catch (e) {
                 notify('Update error: ' + e.message);
-                if (btn) {
-                    btn.disabled = false;
-                    btn.style.opacity = '1';
-                    btn.textContent = 'Restart & Apply';
-                }
             }
         }
 
-        // Loop telemetry (paused automatically when tab is hidden)
-        setInterval(() => { if (!document.hidden) refreshCoreData(); }, 3500);
-        setInterval(() => { if (!document.hidden) fetchSystemMemory(); }, 5000);
-        setInterval(() => { if (!document.hidden) checkSystemStatus(); }, 4000);
-
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden) {
-                refreshCoreData();
-                fetchSystemMemory();
-                checkSystemStatus();
-            }
-        });
+        // Loop telemetry
+        setInterval(refreshCoreData, 3500);
+        setInterval(fetchSystemMemory, 5000);
+        setInterval(checkSystemStatus, 4000);
 
         checkGatewayConnection();
         refreshCoreData();

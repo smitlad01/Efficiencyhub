@@ -28,7 +28,6 @@
     "xtuservice",
     "discord",
     "nvcontainer",
-    "antigravity ide",
     "powershell",
     "msedgewebview2",
     "agy",
@@ -38,15 +37,16 @@
     "nissrv",
     "defenderaiplatformhost",
     "defendersessionhelper",
-    "node"
+    "node",
+    "antigravity ide"
   ],
   "normal": [
-    "chrome",
     "code",
     "hp.omen.omencommandcenter",
     "dwm",
     "svchost",
-    "nvdisplay.container"
+    "nvdisplay.container",
+    "chrome"
   ],
   "auto_kill_on_close": [
     "discord",

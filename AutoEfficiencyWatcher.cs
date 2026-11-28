@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.ServiceProcess;
+using System.Management;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Net;
@@ -32,6 +33,8 @@ namespace AutoEfficiency {
 
         [DllImport("user32.dll")]
         static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, IntPtr lParam);
+        [DllImport("user32.dll")]
+        static extern bool EnumChildWindows(IntPtr hwndParent, EnumWindowsProc lpEnumFunc, IntPtr lParam);
         delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
         [DllImport("user32.dll")]
@@ -200,11 +203,10 @@ namespace AutoEfficiency {
             }
         }
 
-        static readonly string[] SystemExcludes = new string[] {
+        static readonly string[] TerminationExcludes = new string[] {
             "wuauserv", "usosvc", "tiworker", "trustedinstaller", "svchost",
             "system", "idle", "registry", "explorer", "taskmgr", "csrss",
-            "lsass", "winlogon", "dwm", "antigravity", "agy", "code",
-            "node", "powershell", "cmd", "hpomencap", "hpsysinfocap", "hpapphelpercap"
+            "lsass", "winlogon", "dwm", "smss", "services"
         };
 
         // These UI executables must run at full Normal speed so their DirectX / WebView2 GUI renders immediately
@@ -214,7 +216,7 @@ namespace AutoEfficiency {
 
         static readonly string[] ProtectedCoreApps = new string[] {
             "chrome", "brave", "msedge", "antigravity", "agy", "code", "explorer", "taskmgr",
-            "hpomencap", "hpsysinfocap", "hpapphelpercap", "hp.omen.omencommandcenter"
+            "hp.omen.omencommandcenter"
         };
 
         static bool IsProtected(string name) {
@@ -234,6 +236,7 @@ namespace AutoEfficiency {
         }
 
         static AutoResetEvent wakeSignal = new AutoResetEvent(false);
+        static volatile bool ForceRulesReload = false;
         static List<string> EfficiencyRules = new List<string>();
         static List<string> NormalRules = new List<string>();
         static List<string> AutoKillOnCloseRules = new List<string>();
@@ -241,7 +244,10 @@ namespace AutoEfficiency {
         static DateTime LastRulesModTime = DateTime.MinValue;
         static string CurrentRulesPath = "";
         static long LastRulesLength = -1;
+        static string LastRulesJson = "";
         static readonly List<FileSystemWatcher> ActiveWatchers = new List<FileSystemWatcher>();
+        static Dictionary<int, List<string>> ServicesByPid = new Dictionary<int, List<string>>();
+        static DateTime LastServicesRefresh = DateTime.MinValue;
 
         // Tracks app window state
         static Dictionary<string, bool> WindowWasActive = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
@@ -277,6 +283,7 @@ namespace AutoEfficiency {
                             using (StreamReader reader = new StreamReader(pipeServer)) {
                                 string cmd = reader.ReadLine();
                                 Log("Named pipe command received: " + cmd);
+                                ForceRulesReload = true;
                                 wakeSignal.Set();
                             }
                         } catch (Exception ex) {
@@ -370,16 +377,22 @@ namespace AutoEfficiency {
             try {
                 if (!File.Exists(rulesPath)) return false;
                 var fi = new FileInfo(rulesPath);
-                if (fi.LastWriteTimeUtc == LastRulesModTime &&
+                if (!ForceRulesReload &&
+                    fi.LastWriteTimeUtc == LastRulesModTime &&
                     fi.Length == LastRulesLength &&
                     string.Equals(rulesPath, CurrentRulesPath, StringComparison.OrdinalIgnoreCase)) {
                     return false;
                 }
 
+                ForceRulesReload = false;
                 LastRulesModTime = fi.LastWriteTimeUtc;
                 LastRulesLength = fi.Length;
                 CurrentRulesPath = rulesPath;
                 string json = File.ReadAllText(rulesPath);
+                if (string.Equals(json, LastRulesJson, StringComparison.Ordinal)) {
+                    return false;
+                }
+                LastRulesJson = json;
 
                 EfficiencyRules = ParseJsonArray(json, "efficiency");
                 NormalRules = ParseJsonArray(json, "normal");
@@ -394,20 +407,69 @@ namespace AutoEfficiency {
             }
         }
 
+        static bool MatchesRule(string procName, string rawItem) {
+            if (string.IsNullOrEmpty(procName) || string.IsNullOrEmpty(rawItem)) return false;
+            string lower = procName.ToLowerInvariant().Trim();
+            if (lower.EndsWith(".exe")) lower = lower.Substring(0, lower.Length - 4);
+            string item = rawItem.ToLowerInvariant().Trim();
+            if (item.EndsWith(".exe")) item = item.Substring(0, item.Length - 4);
+            if (string.IsNullOrEmpty(item)) return false;
+            if (lower.Equals(item, StringComparison.Ordinal)) return true;
+            if (item.Length >= 4 && lower.IndexOf(item, StringComparison.Ordinal) >= 0) return true;
+            if (lower.Length >= 4 && item.StartsWith(lower + " ", StringComparison.Ordinal)) return true;
+            return false;
+        }
+
         static bool MatchesList(string procName, List<string> list) {
-            string lower = procName.ToLowerInvariant();
-            foreach (var item in list) {
-                if (lower.IndexOf(item, StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            if (string.IsNullOrEmpty(procName) || list == null || list.Count == 0) return false;
+            foreach (var rawItem in list) {
+                if (MatchesRule(procName, rawItem)) return true;
             }
             return false;
         }
 
-        static bool IsSystemExcluded(string name) {
-            string lower = name.ToLowerInvariant();
-            foreach (var exc in SystemExcludes) {
+        static bool MatchesAny(IEnumerable<string> names, List<string> list) {
+            if (names == null || list == null || list.Count == 0) return false;
+            foreach (var n in names) {
+                if (MatchesList(n, list)) return true;
+            }
+            return false;
+        }
+
+        static bool IsTerminationExcluded(string name) {
+            string lower = (name ?? "").ToLowerInvariant();
+            foreach (var exc in TerminationExcludes) {
                 if (lower.Equals(exc, StringComparison.OrdinalIgnoreCase)) return true;
             }
             return false;
+        }
+
+        static void RefreshServicesByPid() {
+            try {
+                var map = new Dictionary<int, List<string>>();
+                using (var searcher = new ManagementObjectSearcher("SELECT ProcessId, Name, DisplayName FROM Win32_Service WHERE State='Running' AND ProcessId > 0"))
+                using (var results = searcher.Get()) {
+                    foreach (ManagementObject obj in results) {
+                        try {
+                            int pid = Convert.ToInt32(obj["ProcessId"]);
+                            if (pid <= 0) continue;
+                            List<string> list;
+                            if (!map.TryGetValue(pid, out list)) {
+                                list = new List<string>();
+                                map[pid] = list;
+                            }
+                            string svcName = obj["Name"] != null ? obj["Name"].ToString().Trim() : "";
+                            string dispName = obj["DisplayName"] != null ? obj["DisplayName"].ToString().Trim() : "";
+                            if (!string.IsNullOrEmpty(svcName) && !list.Contains(svcName)) list.Add(svcName);
+                            if (!string.IsNullOrEmpty(dispName) && !list.Contains(dispName)) list.Add(dispName);
+                        } finally {
+                            obj.Dispose();
+                        }
+                    }
+                }
+                ServicesByPid = map;
+                LastServicesRefresh = DateTime.UtcNow;
+            } catch {}
         }
 
         static HashSet<int> GetPidsWithVisibleWindows() {
@@ -417,7 +479,14 @@ namespace AutoEfficiency {
                     if (IsWindowVisible(hWnd) && GetWindowTextLength(hWnd) > 0) {
                         uint pid;
                         GetWindowThreadProcessId(hWnd, out pid);
-                        pids.Add((int)pid);
+                        if (pid > 0) pids.Add((int)pid);
+                        // Also inspect hosted UWP / child windows (e.g. ApplicationFrameHost -> CoreWindow)
+                        EnumChildWindows(hWnd, delegate(IntPtr childHwnd, IntPtr childParam) {
+                            uint childPid;
+                            GetWindowThreadProcessId(childHwnd, out childPid);
+                            if (childPid > 0) pids.Add((int)childPid);
+                            return true;
+                        }, IntPtr.Zero);
                     }
                     return true;
                 }, IntPtr.Zero);
@@ -468,12 +537,15 @@ namespace AutoEfficiency {
 
             // Initial self-heal of essential hardware services
             EnsureOmenServicesStarted();
+            RefreshServicesByPid();
             if (!noDashboard) {
                 EnsureGatewayDashboardLaunched();
             }
 
             var processedEffPids = new HashSet<int>();
             var processedNormPids = new HashSet<int>();
+            var failedEcoPids = new Dictionary<int, DateTime>();
+            var failedKillPids = new Dictionary<int, DateTime>();
             DateTime lastServiceCheck = DateTime.UtcNow;
 
             while (true) {
@@ -485,6 +557,8 @@ namespace AutoEfficiency {
                         // Rules changed on disk: immediately clear tracking state to re-apply updated policies
                         processedEffPids.Clear();
                         processedNormPids.Clear();
+                        failedEcoPids.Clear();
+                        failedKillPids.Clear();
                         WindowWasActive.Clear();
                         WindowClosedTime.Clear();
                         AppFirstSeen.Clear();
@@ -495,6 +569,10 @@ namespace AutoEfficiency {
                     if ((now - lastServiceCheck).TotalSeconds >= 60) {
                         lastServiceCheck = now;
                         EnsureOmenServicesStarted();
+                    }
+                    // Refresh running Windows Services map every 15s (or on rule reload)
+                    if ((now - LastServicesRefresh).TotalSeconds >= 15 || (rulesReloaded && (now - LastServicesRefresh).TotalSeconds >= 2)) {
+                        RefreshServicesByPid();
                     }
 
                     procs = Process.GetProcesses();
@@ -507,46 +585,65 @@ namespace AutoEfficiency {
                         int pid = p.Id;
                         livePids.Add(pid);
                         string name = p.ProcessName;
-                        if (IsSystemExcluded(name)) continue;
+                        bool termExcluded = IsTerminationExcluded(name);
 
-                        // 1. BAN FROM BACKGROUND check (quarantined bloatware)
-                        if (!IsProtected(name) && MatchesList(name, BanFromBackgroundRules)) {
-                            try {
-                                var psi = new ProcessStartInfo("taskkill.exe", string.Format("/F /T /PID {0}", pid)) {
-                                    CreateNoWindow = true,
-                                    UseShellExecute = false
-                                };
-                                using (var tp = Process.Start(psi)) {
-                                    if (tp != null) tp.WaitForExit(1000);
-                                }
-                            } catch {}
-                            try {
-                                if (!p.HasExited) p.Kill();
-                            } catch {}
-                            continue;
+                        if (!termExcluded) {
+                            if (!procsByName.ContainsKey(name)) {
+                                procsByName[name] = new List<Process>();
+                            }
+                            procsByName[name].Add(p);
                         }
 
-                        if (!procsByName.ContainsKey(name)) {
-                            procsByName[name] = new List<Process>();
+                        // Build rule-matching candidates (process name + linked service names)
+                        var candidates = new List<string>();
+                        if (!termExcluded) candidates.Add(name);
+                        List<string> svcNames;
+                        if (ServicesByPid.TryGetValue(pid, out svcNames) && svcNames.Count > 0) {
+                            bool isSvchost = string.Equals(name, "svchost", StringComparison.OrdinalIgnoreCase);
+                            // Only match svchost by service when it hosts a single service (Name + DisplayName <= 2)
+                            if (!isSvchost || svcNames.Count <= 2) {
+                                candidates.AddRange(svcNames);
+                            }
                         }
-                        procsByName[name].Add(p);
 
-                        // 2. Efficiency Mode configuration (EcoQoS + Idle Priority)
-                        // Normal rules and GUI apps take strict precedence over generic efficiency rules
-                        if (IsGuiAppNormal(name) || MatchesList(name, NormalRules)) {
-                            if (!processedNormPids.Contains(pid)) {
+                        if (candidates.Count == 0) continue;
+
+                        DateTime lastEcoFail;
+                        bool ecoInCooldown = failedEcoPids.TryGetValue(pid, out lastEcoFail) && (now - lastEcoFail).TotalSeconds < 30;
+
+                        // 1. Efficiency Mode configuration (EcoQoS + Idle Priority)
+                        // Explicit user rules (NormalRules, then EfficiencyRules) ALWAYS take precedence over default GUI heuristics
+                        if (MatchesAny(candidates, NormalRules)) {
+                            if (!processedNormPids.Contains(pid) && !ecoInCooldown) {
                                 if (ApplyNormalMode(pid)) {
                                     processedNormPids.Add(pid);
                                     processedEffPids.Remove(pid);
-                                    Log(string.Format("Enforced Normal Mode: {0} (PID {1})", name, pid));
+                                    failedEcoPids.Remove(pid);
+                                    Log(string.Format("Enforced Normal Mode (rule): {0} (PID {1})", name, pid));
+                                } else {
+                                    failedEcoPids[pid] = now;
                                 }
                             }
-                        } else if (MatchesList(name, EfficiencyRules)) {
-                            if (!processedEffPids.Contains(pid)) {
+                        } else if (MatchesAny(candidates, EfficiencyRules)) {
+                            if (!processedEffPids.Contains(pid) && !ecoInCooldown) {
                                 if (ApplyEfficiencyMode(pid)) {
                                     processedEffPids.Add(pid);
                                     processedNormPids.Remove(pid);
+                                    failedEcoPids.Remove(pid);
                                     Log(string.Format("Applied Efficiency Mode (EcoQoS + Idle) to {0} (PID {1})", name, pid));
+                                } else {
+                                    failedEcoPids[pid] = now;
+                                }
+                            }
+                        } else if (!termExcluded && IsGuiAppNormal(name)) {
+                            if (!processedNormPids.Contains(pid) && !ecoInCooldown) {
+                                if (ApplyNormalMode(pid)) {
+                                    processedNormPids.Add(pid);
+                                    processedEffPids.Remove(pid);
+                                    failedEcoPids.Remove(pid);
+                                    Log(string.Format("Enforced Normal Mode (default GUI): {0} (PID {1})", name, pid));
+                                } else {
+                                    failedEcoPids[pid] = now;
                                 }
                             }
                         }
@@ -554,16 +651,16 @@ namespace AutoEfficiency {
 
                     now = DateTime.UtcNow;
 
-                    // 3. AUTO-KILL ON CLOSE & BACKGROUND QUARANTINE
+                    // 2. AUTO-KILL ON CLOSE & BACKGROUND QUARANTINE
                     var terminationTargets = new HashSet<string>(AutoKillOnCloseRules, StringComparer.OrdinalIgnoreCase);
                     foreach (var b in BanFromBackgroundRules) terminationTargets.Add(b);
 
                     foreach (var targetKey in terminationTargets) {
-                        if (IsProtected(targetKey)) continue;
+                        if (IsProtected(targetKey) || IsTerminationExcluded(targetKey)) continue;
 
                         List<Process> matchingProcs = new List<Process>();
                         foreach (var kvp in procsByName) {
-                            if (kvp.Key.IndexOf(targetKey, StringComparison.OrdinalIgnoreCase) >= 0) {
+                            if (!IsProtected(kvp.Key) && !IsTerminationExcluded(kvp.Key) && MatchesRule(kvp.Key, targetKey)) {
                                 matchingProcs.AddRange(kvp.Value);
                             }
                         }
@@ -601,7 +698,7 @@ namespace AutoEfficiency {
 
                         bool shouldKill = false;
                         if (isBanned) {
-                            // Quarantined background app: kill immediately
+                            // Quarantined background app (with no visible window): kill immediately
                             shouldKill = true;
                         } else if (wasActive) {
                             // User closed an active window: grace threshold <= 0.8s
@@ -611,30 +708,55 @@ namespace AutoEfficiency {
                                 shouldKill = true;
                             }
                         } else {
-                            // App never had a visible window (running strictly in background with no GUI)
-                            // Under zero-latency auto-kill rule, terminate background process immediately
-                            shouldKill = true;
+                            // App has not shown a window yet: allow 1.0s startup grace for splash/window init
+                            if (lifetimeSec >= 1.0) {
+                                shouldKill = true;
+                            }
                         }
 
                         if (shouldKill) {
-                            Log(string.Format("Terminating lingering background process tree for: {0}", targetKey));
+                            bool loggedHeader = false;
                             foreach (var p in matchingProcs) {
+                                DateTime lastKillFail;
+                                if (failedKillPids.TryGetValue(p.Id, out lastKillFail) && (now - lastKillFail).TotalSeconds < 60) {
+                                    continue;
+                                }
+
+                                if (!loggedHeader) {
+                                    Log(string.Format("Terminating lingering background process tree for: {0}", targetKey));
+                                    loggedHeader = true;
+                                }
+
+                                bool killed = false;
                                 try {
-                                    Log(string.Format("Executing taskkill /F /T /PID {0} for {1}", p.Id, targetKey));
                                     var psi = new ProcessStartInfo("taskkill.exe", string.Format("/F /T /PID {0}", p.Id)) {
                                         CreateNoWindow = true,
                                         UseShellExecute = false
                                     };
                                     using (var tp = Process.Start(psi)) {
-                                        if (tp != null) tp.WaitForExit(1000);
+                                        if (tp != null) {
+                                            tp.WaitForExit(1000);
+                                            if (tp.HasExited && tp.ExitCode == 0) killed = true;
+                                        }
                                     }
                                 } catch (Exception ex) {
                                     Log(string.Format("taskkill error on PID {0}: {1}", p.Id, ex.Message));
                                 }
 
-                                try {
-                                    if (!p.HasExited) p.Kill();
-                                } catch {}
+                                if (!killed) {
+                                    try {
+                                        if (!p.HasExited) p.Kill();
+                                        killed = p.HasExited;
+                                    } catch {}
+                                }
+
+                                if (killed) {
+                                    Log(string.Format("Terminated PID {0} for {1}", p.Id, targetKey));
+                                    failedKillPids.Remove(p.Id);
+                                } else {
+                                    failedKillPids[p.Id] = now;
+                                    Log(string.Format("Kill denied/failed on PID {0} for {1} (cooling down 60s)", p.Id, targetKey));
+                                }
                             }
 
                             WindowWasActive.Remove(targetKey);
@@ -646,6 +768,12 @@ namespace AutoEfficiency {
                     // Clean up dead PIDs
                     processedEffPids.RemoveWhere(delegate(int pid) { return !livePids.Contains(pid); });
                     processedNormPids.RemoveWhere(delegate(int pid) { return !livePids.Contains(pid); });
+                    var deadEcoPids = new List<int>();
+                    foreach (var pid in failedEcoPids.Keys) if (!livePids.Contains(pid)) deadEcoPids.Add(pid);
+                    foreach (var pid in deadEcoPids) failedEcoPids.Remove(pid);
+                    var deadKillPids = new List<int>();
+                    foreach (var pid in failedKillPids.Keys) if (!livePids.Contains(pid)) deadKillPids.Add(pid);
+                    foreach (var pid in deadKillPids) failedKillPids.Remove(pid);
                 } catch (Exception ex) {
                     Log("Loop error: " + ex.Message);
                 } finally {

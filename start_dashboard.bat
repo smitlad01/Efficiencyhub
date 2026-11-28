@@ -7,8 +7,8 @@ cd /d "%~dp0"
 powershell -Command "try { (Invoke-WebRequest -Uri 'http://127.0.0.1:5252/api/rules' -UseBasicParsing -TimeoutSec 1).StatusCode } catch { exit 1 }" >nul 2>&1
 if %errorLevel% neq 0 (
     echo Starting EfficiencyHub Server on http://localhost:5252 ...
-    start "" /b node server.js
-    timeout /t 1 /nobreak >nul
+    powershell -NoProfile -Command "Start-Process -FilePath 'node' -ArgumentList 'server.js' -WorkingDirectory '%~dp0' -WindowStyle Hidden"
+    timeout /t 2 /nobreak >nul
 ) else (
     echo EfficiencyHub Server is already running.
 )

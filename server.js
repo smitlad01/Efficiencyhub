@@ -275,7 +275,61 @@ let prevCpuByPid = new Map();
 let prevCpuTimestamp = 0;
 let cpuPercentByPid = new Map();
 const CPU_CORES = Math.max(1, (os.cpus() || []).length);
-const procPsCmd = `Get-Process | Select-Object Id, ProcessName, @{N='RAM_MB';E={[math]::Round($_.WorkingSet64/1MB,1)}}, @{N='CPU_Sec';E={[math]::Round($_.CPU,3)}}, PriorityClass, MainWindowHandle | ConvertTo-Json -Compress`;
+const procPsScript = `
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public class EcoProbe {
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool GetProcessInformation(IntPtr hProcess, int infoClass, ref PPT state, uint size);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool CloseHandle(IntPtr hObject);
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PPT { public uint Version; public uint ControlMask; public uint StateMask; }
+    public static bool IsEco(int pid) {
+        IntPtr h = OpenProcess(0x1000, false, pid);
+        if (h == IntPtr.Zero) return false;
+        try {
+            PPT s = new PPT { Version = 1 };
+            if (GetProcessInformation(h, 4, ref s, (uint)Marshal.SizeOf(typeof(PPT)))) {
+                return (s.ControlMask & 0x1) != 0 && (s.StateMask & 0x1) != 0;
+            }
+            return false;
+        } finally { CloseHandle(h); }
+    }
+}
+"@ -ErrorAction SilentlyContinue
+Get-Process | Select-Object Id, ProcessName, @{N='RAM_MB';E={[math]::Round($_.WorkingSet64/1MB,1)}}, @{N='CPU_Sec';E={[math]::Round($_.CPU,3)}}, PriorityClass, MainWindowHandle, MainWindowTitle, @{N='EcoQoS';E={[EcoProbe]::IsEco($_.Id)}} | ConvertTo-Json -Compress
+`;
+const procPsEncoded = Buffer.from(procPsScript, 'utf16le').toString('base64');
+
+let prevSysCpuTotals = null;
+let sysCpuPercentCache = 0;
+
+function sampleSystemCpuPercent() {
+    const cpus = os.cpus();
+    if (!cpus || cpus.length === 0) return sysCpuPercentCache;
+    let idle = 0;
+    let total = 0;
+    for (const cpu of cpus) {
+        const t = cpu.times;
+        idle += t.idle;
+        total += t.user + t.nice + t.sys + t.idle + t.irq;
+    }
+    if (prevSysCpuTotals) {
+        const dIdle = idle - prevSysCpuTotals.idle;
+        const dTotal = total - prevSysCpuTotals.total;
+        if (dTotal > 0) {
+            sysCpuPercentCache = Math.max(0, Math.min(100, Math.round(((1 - dIdle / dTotal) * 100) * 10) / 10));
+        }
+    }
+    prevSysCpuTotals = { idle, total };
+    return sysCpuPercentCache;
+}
+sampleSystemCpuPercent();
+setInterval(sampleSystemCpuPercent, 1500).unref();
 
 function updateCpuPercentages(data, now) {
     const dtSec = prevCpuTimestamp > 0 ? (now - prevCpuTimestamp) / 1000 : 0;
@@ -315,7 +369,7 @@ function getRawProcesses() {
     rawProcessInFlight = new Promise((resolve, reject) => {
         execFile(
             'powershell.exe',
-            ['-NoProfile', '-Command', procPsCmd],
+            ['-NoProfile', '-EncodedCommand', procPsEncoded],
             { maxBuffer: 10 * 1024 * 1024, timeout: 8000 },
             (err, stdout) => {
                 rawProcessInFlight = null;
@@ -362,10 +416,10 @@ function ruleMatches(val, set) {
     for (const item of set) {
         const itemLower = item.toLowerCase().trim();
         const itemNoExt = itemLower.replace(/\.exe$/i, '');
+        if (!itemNoExt) continue;
         if (lower === itemLower || noExt === itemNoExt) return true;
-        if (itemNoExt.length >= 4) {
-            if (noExt.includes(itemNoExt) || itemNoExt.includes(noExt)) return true;
-        }
+        if (itemNoExt.length >= 4 && noExt.includes(itemNoExt)) return true;
+        if (noExt.length >= 4 && itemNoExt.startsWith(noExt + ' ')) return true;
     }
     return false;
 }
@@ -377,14 +431,100 @@ function stripMatching(arr, t) {
     });
 }
 
-function applyPriorityToProcessAsync(target, priorityClass) {
-    const psScript = `Get-Process | Where-Object { $_.ProcessName -like ('*' + $env:EHUB_TARGET + '*') } | ForEach-Object { try { $_.PriorityClass = '${priorityClass}' } catch {} }`;
-    execFile(
-        'powershell.exe',
-        ['-NoProfile', '-Command', psScript],
-        { env: { ...process.env, EHUB_TARGET: target }, timeout: 5000 },
-        () => { }
-    );
+const applyEcoScript = `
+$target = ($env:EHUB_TARGET + '').ToLowerInvariant().Trim() -replace '\\.exe$', ''
+$enableEco = ($env:EHUB_ECO -eq '1')
+$extraPids = @{}
+if ($env:EHUB_PIDS) {
+    foreach ($part in ($env:EHUB_PIDS -split ',')) {
+        $p = 0
+        if ([int]::TryParse($part.Trim(), [ref]$p) -and $p -gt 0) { $extraPids[$p] = $true }
+    }
+}
+Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public class EcoEnforcer {
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern IntPtr OpenProcess(uint access, bool inherit, int pid);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool SetPriorityClass(IntPtr hProcess, uint prio);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool SetProcessInformation(IntPtr hProcess, int infoClass, ref PPT state, uint size);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    public static extern bool CloseHandle(IntPtr hObject);
+    [StructLayout(LayoutKind.Sequential)]
+    public struct PPT { public uint Version; public uint ControlMask; public uint StateMask; }
+    public static bool Apply(int pid, bool enable) {
+        IntPtr h = OpenProcess(0x1200, false, pid);
+        if (h == IntPtr.Zero) return false;
+        try {
+            SetPriorityClass(h, enable ? 0x00000040u : 0x00000020u);
+            uint flags = 0x1u | 0x4u;
+            PPT s = new PPT { Version = 1, ControlMask = flags, StateMask = enable ? flags : 0u };
+            return SetProcessInformation(h, 4, ref s, (uint)Marshal.SizeOf(typeof(PPT)));
+        } finally { CloseHandle(h); }
+    }
+}
+"@ -ErrorAction SilentlyContinue
+$matched = 0; $applied = 0; $failed = 0
+if ($target -or $extraPids.Count -gt 0) {
+    Get-Process | ForEach-Object {
+        $n = ($_.ProcessName + '').ToLowerInvariant().Trim()
+        $isPidMatch = $extraPids.ContainsKey($_.Id)
+        $isNameMatch = $target -and ($n -ne 'svchost') -and (($n -eq $target) -or ($target.Length -ge 4 -and $n.Contains($target)) -or ($n.Length -ge 4 -and $target.StartsWith($n + ' ')))
+        if ($isPidMatch -or $isNameMatch) {
+            $matched++
+            if ([EcoEnforcer]::Apply($_.Id, $enableEco)) { $applied++ } else { $failed++ }
+        }
+    }
+}
+@{ matched = $matched; applied = $applied; failed = $failed } | ConvertTo-Json -Compress
+`;
+const applyEcoEncoded = Buffer.from(applyEcoScript, 'utf16le').toString('base64');
+
+function findServicePidsForTarget(target) {
+    const pids = [];
+    const targetSet = new Set([target]);
+    for (const [pidStr, svcs] of Object.entries(servicesByPid)) {
+        if (!Array.isArray(svcs) || svcs.length === 0) continue;
+        // For multi-service svchost, avoid throttling unrelated services; only match single-service or dedicated service processes
+        if (svcs.length > 1 && svcs.some(s => (s.name || '').toLowerCase() !== target)) {
+            const pid = Number(pidStr);
+            if (Number.isInteger(pid) && pid > 0) {
+                // Only include if all services match or it's not a shared svchost; check in applyEcoScript
+                continue;
+            }
+        }
+        const matched = svcs.some(s => ruleMatches(s.name, targetSet) || ruleMatches(s.displayName, targetSet));
+        if (matched) pids.push(pidStr);
+    }
+    return pids;
+}
+
+function applyEcoQoSToProcess(target, enableEco) {
+    const svcPids = findServicePidsForTarget(target);
+    return new Promise(resolve => {
+        execFile(
+            'powershell.exe',
+            ['-NoProfile', '-EncodedCommand', applyEcoEncoded],
+            {
+                env: { ...process.env, EHUB_TARGET: target, EHUB_ECO: enableEco ? '1' : '0', EHUB_PIDS: svcPids.join(',') },
+                timeout: 5000
+            },
+            (err, stdout) => {
+                if (err || !stdout || !stdout.trim()) {
+                    resolve({ matched: 0, applied: 0, failed: 0, error: err ? err.message : 'No output' });
+                    return;
+                }
+                try {
+                    resolve(JSON.parse(stdout.trim()));
+                } catch (e) {
+                    resolve({ matched: 0, applied: 0, failed: 0 });
+                }
+            }
+        );
+    });
 }
 
 function extractExeNameForKill(rawName) {
@@ -524,7 +664,9 @@ const server = http.createServer(async (req, res) => {
 
         const isDryRun = Boolean(payload.dryRun);
         const workingDir = __dirname.replace(/'/g, "''");
-        const elevationCmd = `Start-Process cmd.exe -ArgumentList '/c node server.js' -WorkingDirectory '${workingDir}' -Verb RunAs`;
+        const nodePath = process.execPath.replace(/'/g, "''");
+        const serverPath = path.join(__dirname, 'server.js').replace(/'/g, "''");
+        const elevationCmd = `Start-Process -FilePath '${nodePath}' -ArgumentList '"${serverPath}"' -WorkingDirectory '${workingDir}' -WindowStyle Hidden -Verb RunAs`;
 
         const alreadyElevated = await checkIsElevatedAsync();
         if (alreadyElevated && !isDryRun) {
@@ -539,30 +681,28 @@ const server = http.createServer(async (req, res) => {
         }
 
         if (!isDryRun) {
+            try {
+                const ps = spawn('powershell.exe', ['-NoProfile', '-Command', elevationCmd], {
+                    detached: false,
+                    windowsHide: false,
+                    stdio: 'ignore'
+                });
+                ps.on('exit', code => {
+                    // Release port 5252 immediately if UAC elevation succeeded; keep server alive if user cancelled UAC
+                    if (code === 0) {
+                        server.close(() => {
+                            process.exit(0);
+                        });
+                        setTimeout(() => process.exit(0), 400).unref();
+                    }
+                });
+            } catch (e) { }
+
             sendJson(res, 200, {
                 success: true,
                 command: elevationCmd,
                 message: 'UAC elevation initiated'
             });
-
-            try {
-                const ps = spawn('powershell.exe', ['-NoProfile', '-Command', elevationCmd], {
-                    detached: true,
-                    stdio: 'ignore'
-                });
-                ps.on('exit', code => {
-                    // Only release port 5252 if UAC elevation succeeded; keep server alive if user cancelled UAC
-                    if (code === 0) {
-                        setTimeout(() => {
-                            server.close(() => {
-                                process.exit(0);
-                            });
-                            setTimeout(() => process.exit(0), 1000).unref();
-                        }, 500);
-                    }
-                });
-                ps.unref();
-            } catch (e) { }
             return;
         }
 
@@ -761,6 +901,8 @@ const server = http.createServer(async (req, res) => {
             freeGb,
             usedGb,
             percentUsed,
+            cpuPercent: sysCpuPercentCache,
+            cpuCores: CPU_CORES,
             timestamp: Date.now()
         });
         return;
@@ -789,44 +931,60 @@ const server = http.createServer(async (req, res) => {
                 const cpuSec = Math.round((p.CPU_Sec || 0) * 10) / 10;
                 const cpuPercent = cpuPercentByPid.get(p.Id) || 0;
                 const hasWindow = Boolean(p.MainWindowHandle && p.MainWindowHandle !== 0);
+                const windowTitle = typeof p.MainWindowTitle === 'string' ? p.MainWindowTitle.trim() : '';
 
                 // Linked Windows Services
                 const svcs = servicesByPid[p.Id] || [];
                 const isService = svcs.length > 0;
                 const serviceNames = svcs.map(s => s.displayName || s.name).join(', ');
+                const isSvchost = baseName === 'svchost';
+                const isSingleService = svcs.length === 1;
+                const svcExtra = svcs.length > 1 ? ` (+${svcs.length - 1} more)` : '';
 
                 let displayName = p.ProcessName ? `${p.ProcessName}.exe` : 'Unknown';
-                if (baseName === 'svchost' && svcs.length > 0) {
-                    displayName = `${svcs[0].displayName || svcs[0].name} (svchost.exe)`;
+                if (isSvchost && svcs.length > 0) {
+                    displayName = `${svcs[0].displayName || svcs[0].name}${svcExtra} (svchost.exe)`;
                 } else if (svcs.length > 0) {
-                    displayName = `${p.ProcessName}.exe — ${svcs[0].displayName || svcs[0].name}`;
+                    displayName = `${p.ProcessName}.exe — ${svcs[0].displayName || svcs[0].name}${svcExtra}`;
                 }
 
+                // Rule target for UI/API actions: avoid targeting bare "svchost" across all 39+ service hosts
+                const ruleTarget = isSvchost ? (isSingleService ? (svcs[0].name || '').toLowerCase() : null) : baseName;
+
                 // Normal rules take strict precedence over generic efficiency substrings
-                const isPermanentNorm = ruleMatches(baseName, normSet) || ruleMatches(p.ProcessName, normSet);
-                const isPermanentEff = !isPermanentNorm && (ruleMatches(baseName, effSet) || ruleMatches(p.ProcessName, effSet) || ruleMatches(serviceNames, effSet));
-                const isAutoKill = ruleMatches(baseName, autoKillSet) || ruleMatches(p.ProcessName, autoKillSet);
-                const isBanned = ruleMatches(baseName, banSet) || ruleMatches(p.ProcessName, banSet);
+                const matchServicesForEco = !isSvchost || isSingleService;
+                const svcMatchNorm = matchServicesForEco && svcs.some(s => ruleMatches(s.name, normSet) || ruleMatches(s.displayName, normSet));
+                const svcMatchEff = matchServicesForEco && svcs.some(s => ruleMatches(s.name, effSet) || ruleMatches(s.displayName, effSet));
+
+                const isPermanentNorm = (!isSvchost && (ruleMatches(baseName, normSet) || ruleMatches(p.ProcessName, normSet))) || svcMatchNorm;
+                const isPermanentEff = !isPermanentNorm && ((!isSvchost && (ruleMatches(baseName, effSet) || ruleMatches(p.ProcessName, effSet))) || svcMatchEff);
+                const isAutoKill = !isSvchost && (ruleMatches(baseName, autoKillSet) || ruleMatches(p.ProcessName, autoKillSet));
+                const isBanned = !isSvchost && (ruleMatches(baseName, banSet) || ruleMatches(p.ProcessName, banSet));
 
                 let resolvedMode = 'none';
                 if (isPermanentEff) resolvedMode = 'efficiency';
                 else if (isPermanentNorm) resolvedMode = 'normal';
 
-                const isEff = (resolvedMode === 'efficiency') || (resolvedMode !== 'normal' && prioInfo.isEff);
+                // Report actual OS EcoQoS state rather than assuming rule == active
+                const ecoQosActive = typeof p.EcoQoS === 'boolean' ? p.EcoQoS : prioInfo.isEff;
+                const isEff = Boolean(ecoQosActive);
 
                 return {
                     pid: p.Id,
                     name: displayName,
                     rawName: p.ProcessName ? `${p.ProcessName}.exe` : 'Unknown',
                     baseName,
+                    ruleTarget,
                     serviceDescription: serviceNames,
                     isService,
                     hasWindow,
+                    windowTitle,
                     ramMb,
                     cpuSec,
                     cpuPercent,
                     priority: prioInfo.name,
                     isEfficiency: isEff,
+                    ecoQosActive: isEff,
                     permanentMode: resolvedMode,
                     isAutoKillOnClose: isAutoKill,
                     isBannedFromBackground: isBanned
@@ -873,6 +1031,7 @@ const server = http.createServer(async (req, res) => {
 
         const rules = getRules();
         const isExplicit = typeof payload.enabled === 'boolean';
+        let osApplied = null;
 
         if (targetMode === 'efficiency') {
             const currentlyInEff = rules.efficiency.some(x => {
@@ -886,20 +1045,20 @@ const server = http.createServer(async (req, res) => {
                 if (!rules.efficiency.some(x => x.toLowerCase().trim() === target)) {
                     rules.efficiency.push(target);
                 }
-                applyPriorityToProcessAsync(target, 'Idle');
+                osApplied = await applyEcoQoSToProcess(target, true);
             } else {
                 rules.efficiency = stripMatching(rules.efficiency, target);
                 if (!rules.normal.some(x => x.toLowerCase().trim() === target)) {
                     rules.normal.push(target);
                 }
-                applyPriorityToProcessAsync(target, 'Normal');
+                osApplied = await applyEcoQoSToProcess(target, false);
             }
         } else if (targetMode === 'normal') {
             rules.efficiency = stripMatching(rules.efficiency, target);
             if (!rules.normal.some(x => x.toLowerCase().trim() === target)) {
                 rules.normal.push(target);
             }
-            applyPriorityToProcessAsync(target, 'Normal');
+            osApplied = await applyEcoQoSToProcess(target, false);
         } else if (targetMode === 'auto_kill_on_close') {
             const currentlyInAutoKill = rules.auto_kill_on_close.some(x => {
                 const lower = x.toLowerCase().trim();
@@ -931,9 +1090,10 @@ const server = http.createServer(async (req, res) => {
         }
 
         saveRules(rules);
+        rawProcessCache.timestamp = 0;
         signalWatcher('RELOAD');
 
-        sendJson(res, 200, { success: true, target, mode: targetMode, rules });
+        sendJson(res, 200, { success: true, target, mode: targetMode, rules, osApplied });
         return;
     }
 
@@ -1018,6 +1178,36 @@ const server = http.createServer(async (req, res) => {
     });
 });
 
+let listenRetries = 0;
+server.on('error', err => {
+    if (err && err.code === 'EADDRINUSE' && listenRetries < 20) {
+        listenRetries++;
+        setTimeout(() => {
+            server.listen(PORT, '127.0.0.1');
+        }, 250);
+        return;
+    }
+    console.error(`[EfficiencyHub] Server listen error:`, err);
+    process.exit(1);
+});
+
 server.listen(PORT, '127.0.0.1', () => {
     console.log(`[EfficiencyHub] Server running on http://127.0.0.1:${PORT}`);
+    // If server started elevated, ensure AutoEfficiencyWatcher is also running elevated
+    if (isElevatedCache) {
+        const watcherExe = path.join(__dirname, 'AutoEfficiencyWatcher.exe');
+        if (fs.existsSync(watcherExe)) {
+            execFile('taskkill.exe', ['/F', '/IM', 'AutoEfficiencyWatcher.exe'], { timeout: 3000 }, () => {
+                try {
+                    const w = spawn(watcherExe, ['--no-dashboard'], {
+                        cwd: __dirname,
+                        detached: true,
+                        windowsHide: true,
+                        stdio: 'ignore'
+                    });
+                    w.unref();
+                } catch (e) { }
+            });
+        }
+    }
 });
