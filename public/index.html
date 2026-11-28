@@ -724,6 +724,7 @@
             display: none;
             flex-direction: column;
             overflow: hidden;
+            max-height: calc(100vh - 270px);
             animation: paneSlide 0.2s var(--ease-out-expo);
         }
 
@@ -956,7 +957,7 @@
             <div class="title-block">
                 <div class="title-primary">
                     KINETIC // SYSGOVERNOR
-                    <span class="tag-ver">v2.4 Kernel-Opt</span>
+                    <span class="tag-ver" id="appVersionTag">v2.4 Kernel-Opt</span>
                 </div>
                 <div class="title-sub">Hardware Power Throttling & Process Lifecycle Controller</div>
             </div>
@@ -1062,10 +1063,17 @@
                 <div class="sort-control">
                     <span>Rank by:</span>
                     <select id="sortSelect" onchange="handleSortChange()">
-                        <option value="ram_desc">Memory Footprint</option>
-                        <option value="cpu_desc">CPU Clock Time</option>
+                        <option value="ram_desc">Memory Footprint (High - Low)</option>
+                        <option value="ram_asc">Memory Footprint (Low - High)</option>
+                        <option value="cpu_pct_desc">CPU Usage % (High - Low)</option>
+                        <option value="cpu_pct_asc">CPU Usage % (Low - High)</option>
+                        <option value="cpu_desc">CPU Clock Time (High - Low)</option>
+                        <option value="cpu_asc">CPU Clock Time (Low - High)</option>
                         <option value="consuming_desc">Composite Load</option>
                         <option value="name_asc">Alphabetical (A - Z)</option>
+                        <option value="name_desc">Alphabetical (Z - A)</option>
+                        <option value="pid_asc">PID (Ascending)</option>
+                        <option value="pid_desc">PID (Descending)</option>
                     </select>
                 </div>
                 <button class="btn-refresh-core" onclick="refreshCoreData()">
@@ -1100,7 +1108,7 @@
                         <thead>
                             <tr>
                                 <th onclick="columnSort('name')">Entity</th>
-                                <th onclick="columnSort('pid')">PID</th>
+                                <th onclick="columnSort('cpu_pct')">CPU %</th>
                                 <th onclick="columnSort('ram')">Working Set</th>
                                 <th onclick="columnSort('cpu')">CPU Runtime</th>
                                 <th>OS Priority</th>
@@ -1213,51 +1221,100 @@
         let activeScope = 'all';
         let activeSortKey = 'ram_desc';
         let inspectedProc = null;
+        let toastTimer = null;
+        let filterDebounceTimer = null;
+        let isRefreshingCore = false;
+        let isFetchingMemory = false;
+        let isCheckingStatus = false;
+
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function normalizeRuleName(name) {
+            return (name || '').toLowerCase().trim().replace(/\.exe$/i, '');
+        }
 
         function notify(msg) {
             const el = document.getElementById('toastAlert');
+            if (!el) return;
             el.innerText = msg;
             el.style.display = 'block';
-            setTimeout(() => { el.style.display = 'none'; }, 2400);
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.style.display = 'none';
+                toastTimer = null;
+            }, 2400);
         }
 
         async function fetchSystemMemory() {
+            if (isFetchingMemory) return;
+            isFetchingMemory = true;
             try {
                 const res = await fetch(API_BASE + '/api/system');
                 if (res.ok) {
                     const data = await res.json();
-                    document.getElementById('memBar').style.width = `${data.percentUsed}%`;
-                    document.getElementById('memText').innerText = `${data.usedGb} / ${data.totalGb} GB (${data.percentUsed}%)`;
+                    if (Number.isFinite(data.percentUsed)) {
+                        const pct = Math.max(0, Math.min(100, data.percentUsed));
+                        document.getElementById('memBar').style.width = `${pct}%`;
+                        document.getElementById('memText').innerText = `${data.usedGb} / ${data.totalGb} GB (${pct}%)`;
+                    }
                 }
             } catch (e) { }
+            finally {
+                isFetchingMemory = false;
+            }
         }
 
         async function refreshCoreData() {
+            if (isRefreshingCore) return;
+            isRefreshingCore = true;
             try {
                 const [pRes, rRes] = await Promise.all([
                     fetch(API_BASE + '/api/processes'),
                     fetch(API_BASE + '/api/rules')
                 ]);
 
-                liveProcesses = await pRes.json();
-                systemRules = await rRes.json();
+                if (!pRes.ok || !rRes.ok) {
+                    throw new Error(`HTTP ${pRes.status}/${rRes.status}`);
+                }
+
+                const [procsData, rulesData] = await Promise.all([pRes.json(), rRes.json()]);
+                if (!Array.isArray(procsData)) {
+                    throw new Error('Invalid process list response');
+                }
+
+                liveProcesses = procsData;
+                systemRules = rulesData || { efficiency: [], normal: [], auto_kill_on_close: [], ban_from_background: [] };
+
+                if (inspectedProc) {
+                    const refreshed = liveProcesses.find(p => p && p.pid === inspectedProc.pid);
+                    if (refreshed) {
+                        inspectProcess(refreshed, true);
+                    } else {
+                        closeInspector(true);
+                    }
+                }
 
                 updateKPIs();
                 renderLedger();
-                if (inspectedProc) {
-                    const refreshed = liveProcesses.find(p => p.pid === inspectedProc.pid);
-                    if (refreshed) inspectProcess(refreshed);
-                }
             } catch (err) {
                 console.error('Core sync error:', err);
+            } finally {
+                isRefreshingCore = false;
             }
         }
 
         function updateKPIs() {
             const effProcs = (liveProcesses || []).filter(p => p && p.isEfficiency).length;
             const servicesProcs = (liveProcesses || []).filter(p => p && p.isService).length;
-            const uniqueAutoKill = new Set(((systemRules && systemRules.auto_kill_on_close) || []).map(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim()).filter(Boolean)).size;
-            const uniqueBanned = new Set(((systemRules && systemRules.ban_from_background) || []).map(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim()).filter(Boolean)).size;
+            const uniqueAutoKill = new Set(((systemRules && systemRules.auto_kill_on_close) || []).map(r => normalizeRuleName(r)).filter(Boolean)).size;
+            const uniqueBanned = new Set(((systemRules && systemRules.ban_from_background) || []).map(r => normalizeRuleName(r)).filter(Boolean)).size;
 
             const setBadge = (id, val) => {
                 const el = document.getElementById(id);
@@ -1287,7 +1344,11 @@
         }
 
         function handleFilterChange() {
-            renderLedger();
+            if (filterDebounceTimer) clearTimeout(filterDebounceTimer);
+            filterDebounceTimer = setTimeout(() => {
+                filterDebounceTimer = null;
+                renderLedger();
+            }, 120);
         }
 
         function handleSortChange() {
@@ -1297,10 +1358,12 @@
 
         function columnSort(key) {
             if (key === 'ram') activeSortKey = activeSortKey === 'ram_desc' ? 'ram_asc' : 'ram_desc';
+            if (key === 'cpu_pct') activeSortKey = activeSortKey === 'cpu_pct_desc' ? 'cpu_pct_asc' : 'cpu_pct_desc';
             if (key === 'cpu') activeSortKey = activeSortKey === 'cpu_desc' ? 'cpu_asc' : 'cpu_desc';
             if (key === 'name') activeSortKey = activeSortKey === 'name_asc' ? 'name_desc' : 'name_asc';
             if (key === 'pid') activeSortKey = activeSortKey === 'pid_asc' ? 'pid_desc' : 'pid_asc';
-            document.getElementById('sortSelect').value = activeSortKey;
+            const sortSelect = document.getElementById('sortSelect');
+            if (sortSelect) sortSelect.value = activeSortKey;
             renderLedger();
         }
 
@@ -1308,6 +1371,8 @@
             return items.sort((a, b) => {
                 if (activeSortKey === 'ram_desc') return (b.ramMb || 0) - (a.ramMb || 0);
                 if (activeSortKey === 'ram_asc') return (a.ramMb || 0) - (b.ramMb || 0);
+                if (activeSortKey === 'cpu_pct_desc') return (b.cpuPercent || 0) - (a.cpuPercent || 0);
+                if (activeSortKey === 'cpu_pct_asc') return (a.cpuPercent || 0) - (b.cpuPercent || 0);
                 if (activeSortKey === 'cpu_desc') return (b.cpuSec || 0) - (a.cpuSec || 0);
                 if (activeSortKey === 'cpu_asc') return (a.cpuSec || 0) - (b.cpuSec || 0);
                 if (activeSortKey === 'consuming_desc') {
@@ -1323,30 +1388,44 @@
             });
         }
 
+        function matchesRuleSet(ruleNorm, set) {
+            if (!ruleNorm || !set || set.size === 0) return false;
+            for (const item of set) {
+                if (item === ruleNorm) return true;
+                if (item.length >= 4 && ruleNorm.length >= 4 && (item.includes(ruleNorm) || ruleNorm.includes(item))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         function renderLedger() {
             const query = (document.getElementById('filterInput').value || '').trim().toLowerCase();
             const tbody = document.getElementById('ledgerBody');
+            if (!tbody) return;
 
             // Start with live processes
-            let itemsToDisplay = [...(liveProcesses || [])];
+            const itemsToDisplay = [...(liveProcesses || [])];
 
             // Synthesize persistent rows for configured rules when viewing Auto-Kill or Quarantined tabs
-            if (activeScope === 'autokill') {
-                const rules = (systemRules && systemRules.auto_kill_on_close) || [];
-                const seen = new Set();
-                for (const rule of rules) {
-                    const ruleNorm = (rule || '').toLowerCase().trim().replace(/\.exe$/i, '');
-                    if (!ruleNorm || seen.has(ruleNorm)) continue;
-                    seen.add(ruleNorm);
+            if (activeScope === 'autokill' || activeScope === 'banned') {
+                const autoKillSet = new Set(((systemRules && systemRules.auto_kill_on_close) || []).map(normalizeRuleName).filter(Boolean));
+                const banSet = new Set(((systemRules && systemRules.ban_from_background) || []).map(normalizeRuleName).filter(Boolean));
+                const effSet = new Set(((systemRules && systemRules.efficiency) || []).map(normalizeRuleName).filter(Boolean));
+                const normSet = new Set(((systemRules && systemRules.normal) || []).map(normalizeRuleName).filter(Boolean));
+
+                const targetRules = activeScope === 'autokill' ? autoKillSet : banSet;
+                for (const ruleNorm of targetRules) {
                     const isRunning = (liveProcesses || []).some(p => {
                         if (!p) return false;
-                        const b = (p.baseName || '').toLowerCase().trim().replace(/\.exe$/i, '');
-                        const r = (p.rawName || '').toLowerCase().trim().replace(/\.exe$/i, '');
+                        const b = normalizeRuleName(p.baseName);
+                        const r = normalizeRuleName(p.rawName);
                         if (b === ruleNorm || r === ruleNorm) return true;
                         if (b && b.length >= 4 && ruleNorm.length >= 4 && (b.includes(ruleNorm) || ruleNorm.includes(b))) return true;
                         return false;
                     });
                     if (!isRunning) {
+                        const permMode = matchesRuleSet(ruleNorm, normSet) ? 'normal' : (matchesRuleSet(ruleNorm, effSet) ? 'efficiency' : 'default');
                         itemsToDisplay.push({
                             pid: '-',
                             name: `${ruleNorm}.exe`,
@@ -1358,46 +1437,10 @@
                             ramMb: 0,
                             cpuSec: 0,
                             priority: '-',
-                            isEfficiency: false,
-                            permanentMode: 'default',
-                            isAutoKillOnClose: true,
-                            isBannedFromBackground: false,
-                            isRunning: false,
-                            isSynthesized: true
-                        });
-                    }
-                }
-            } else if (activeScope === 'banned') {
-                const rules = (systemRules && systemRules.ban_from_background) || [];
-                const seen = new Set();
-                for (const rule of rules) {
-                    const ruleNorm = (rule || '').toLowerCase().trim().replace(/\.exe$/i, '');
-                    if (!ruleNorm || seen.has(ruleNorm)) continue;
-                    seen.add(ruleNorm);
-                    const isRunning = (liveProcesses || []).some(p => {
-                        if (!p) return false;
-                        const b = (p.baseName || '').toLowerCase().trim().replace(/\.exe$/i, '');
-                        const r = (p.rawName || '').toLowerCase().trim().replace(/\.exe$/i, '');
-                        if (b === ruleNorm || r === ruleNorm) return true;
-                        if (b && b.length >= 4 && ruleNorm.length >= 4 && (b.includes(ruleNorm) || ruleNorm.includes(b))) return true;
-                        return false;
-                    });
-                    if (!isRunning) {
-                        itemsToDisplay.push({
-                            pid: '-',
-                            name: `${ruleNorm}.exe`,
-                            rawName: `${ruleNorm}.exe`,
-                            baseName: ruleNorm,
-                            serviceDescription: '',
-                            isService: false,
-                            hasWindow: false,
-                            ramMb: 0,
-                            cpuSec: 0,
-                            priority: '-',
-                            isEfficiency: false,
-                            permanentMode: 'default',
-                            isAutoKillOnClose: false,
-                            isBannedFromBackground: true,
+                            isEfficiency: permMode === 'efficiency',
+                            permanentMode: permMode,
+                            isAutoKillOnClose: matchesRuleSet(ruleNorm, autoKillSet),
+                            isBannedFromBackground: matchesRuleSet(ruleNorm, banSet),
                             isRunning: false,
                             isSynthesized: true
                         });
@@ -1408,12 +1451,14 @@
             // Filter by search query and active tab
             let filtered = itemsToDisplay.filter(p => {
                 if (!p) return false;
-                const match = (p.name && p.name.toLowerCase().includes(query)) ||
-                    (p.rawName && p.rawName.toLowerCase().includes(query)) ||
-                    (p.serviceDescription && p.serviceDescription.toLowerCase().includes(query)) ||
-                    (p.baseName && p.baseName.toLowerCase().includes(query)) ||
-                    (p.pid !== '-' && String(p.pid).includes(query));
-                if (!match) return false;
+                if (query) {
+                    const match = (p.name && p.name.toLowerCase().includes(query)) ||
+                        (p.rawName && p.rawName.toLowerCase().includes(query)) ||
+                        (p.serviceDescription && p.serviceDescription.toLowerCase().includes(query)) ||
+                        (p.baseName && p.baseName.toLowerCase().includes(query)) ||
+                        (p.pid !== '-' && String(p.pid).includes(query));
+                    if (!match) return false;
+                }
 
                 if (activeScope === 'efficiency') return p.isEfficiency;
                 if (activeScope === 'services') return p.isService;
@@ -1429,35 +1474,35 @@
                 return;
             }
 
-            const peakRam = Math.max(...(liveProcesses || []).map(p => (p && p.ramMb) || 1), 64);
+            let peakRam = 64;
+            for (const p of (liveProcesses || [])) {
+                if (p && p.ramMb > peakRam) peakRam = p.ramMb;
+            }
 
-            tbody.innerHTML = filtered.map(p => {
+            const rowsHtml = new Array(filtered.length);
+            for (let i = 0; i < filtered.length; i++) {
+                const p = filtered[i];
                 const isRunning = p.isRunning !== false;
                 const isSelected = inspectedProc && inspectedProc.pid === p.pid && isRunning;
                 const rowClass = isSelected ? 'selected-row' : '';
                 const glyphClass = !isRunning ? 'active-default' : (p.permanentMode === 'efficiency' ? 'active-eff' : (p.permanentMode === 'normal' ? 'active-norm' : 'active-default'));
 
-                let policyCaps = [];
-                if (isRunning) {
-                    policyCaps.push(`<span class="tag-capsule tag-running">RUNNING</span>`);
-                } else {
-                    policyCaps.push(`<span class="tag-capsule tag-stopped">STOPPED</span>`);
-                }
+                let policyString = isRunning
+                    ? '<span class="tag-capsule tag-running">RUNNING</span>'
+                    : '<span class="tag-capsule tag-stopped">STOPPED</span>';
 
-                if (p.permanentMode === 'efficiency') policyCaps.push(`<span class="tag-capsule tag-eff">ECO-QOS</span>`);
-                else if (p.permanentMode === 'normal') policyCaps.push(`<span class="tag-capsule tag-norm">FULL-CLOCK</span>`);
+                if (p.permanentMode === 'efficiency') policyString += ' <span class="tag-capsule tag-eff">ECO-QOS</span>';
+                else if (p.permanentMode === 'normal') policyString += ' <span class="tag-capsule tag-norm">FULL-CLOCK</span>';
 
-                if (p.isAutoKillOnClose) policyCaps.push(`<span class="tag-capsule tag-autokill">AUTO-KILL</span>`);
-                if (p.isBannedFromBackground) policyCaps.push(`<span class="tag-capsule tag-banned">QUARANTINE</span>`);
+                if (p.isAutoKillOnClose) policyString += ' <span class="tag-capsule tag-autokill">AUTO-KILL</span>';
+                if (p.isBannedFromBackground) policyString += ' <span class="tag-capsule tag-banned">QUARANTINE</span>';
 
-                const policyString = policyCaps.join(' ');
-                const base = p.baseName;
-                const safeName = (p.name || '').replace(/'/g, "\\'");
-                const safeBase = (p.baseName || '').replace(/'/g, "\\'");
-                const serviceTag = p.isService ? `<span class="tag-capsule tag-service">SERVICE</span>` : '';
-                const subDesc = p.serviceDescription ? `<div class="cell-subtext" title="${p.serviceDescription}">${p.serviceDescription}</div>` : '';
+                const attrName = escapeHtml(p.name || '');
+                const attrBase = escapeHtml(p.baseName || '');
+                const serviceTag = p.isService ? '<span class="tag-capsule tag-service">SERVICE</span>' : '';
+                const safeSvcDesc = p.serviceDescription ? escapeHtml(p.serviceDescription) : '';
+                const subDesc = safeSvcDesc ? `<div class="cell-subtext" title="${safeSvcDesc}">${safeSvcDesc}</div>` : '';
 
-                // Safe RAM cell representation
                 const memRatio = isRunning ? Math.min(100, Math.round(((p.ramMb || 0) / peakRam) * 100)) : 0;
                 const ramCell = isRunning ? `
                     <div class="mem-meter-cell">
@@ -1473,27 +1518,26 @@
                 `;
 
                 const cpuDisplay = isRunning ? `${(p.cpuSec || 0).toFixed(1)}s` : '-';
-                const prioDisplay = isRunning ? p.priority : '-';
+                const prioDisplay = isRunning ? escapeHtml(p.priority) : '-';
 
-                // Action cluster controls
                 let actionControls = '';
                 if (activeScope === 'banned') {
                     actionControls += `
-                        <button class="btn-act ${p.isBannedFromBackground ? 'is-active-banned' : ''}" 
-                                onclick="executePolicyToggle('${safeBase}', 'ban_from_background', ${!p.isBannedFromBackground})" 
+                        <button class="btn-act ${p.isBannedFromBackground ? 'is-active-banned' : ''}"
+                                data-action="policy" data-base="${attrBase}" data-mode="ban_from_background" data-enabled="${!p.isBannedFromBackground}"
                                 title="Toggle Background Quarantine">
                             Quarantine
                         </button>
-                        <button class="btn-act ${p.isAutoKillOnClose ? 'is-active-autokill' : ''}" 
-                                onclick="executePolicyToggle('${safeBase}', 'auto_kill_on_close', ${!p.isAutoKillOnClose})" 
+                        <button class="btn-act ${p.isAutoKillOnClose ? 'is-active-autokill' : ''}"
+                                data-action="policy" data-base="${attrBase}" data-mode="auto_kill_on_close" data-enabled="${!p.isAutoKillOnClose}"
                                 title="Auto-terminate when window closes">
                             Auto-Kill
                         </button>
                     `;
                 } else {
                     actionControls += `
-                        <button class="btn-act ${p.isAutoKillOnClose ? 'is-active-autokill' : ''}" 
-                                onclick="executePolicyToggle('${safeBase}', 'auto_kill_on_close', ${!p.isAutoKillOnClose})" 
+                        <button class="btn-act ${p.isAutoKillOnClose ? 'is-active-autokill' : ''}"
+                                data-action="policy" data-base="${attrBase}" data-mode="auto_kill_on_close" data-enabled="${!p.isAutoKillOnClose}"
                                 title="Auto-terminate when window closes">
                             Auto-Kill
                         </button>
@@ -1502,62 +1546,88 @@
 
                 if (isRunning) {
                     actionControls += `
-                        <button class="btn-act ${p.permanentMode === 'efficiency' ? 'is-active-eff' : ''}" 
-                                onclick="executePolicyToggle('${safeBase}', 'efficiency', ${p.permanentMode !== 'efficiency'})" 
+                        <button class="btn-act ${p.permanentMode === 'efficiency' ? 'is-active-eff' : ''}"
+                                data-action="policy" data-base="${attrBase}" data-mode="efficiency" data-enabled="${p.permanentMode !== 'efficiency'}"
                                 title="Toggle EcoQoS Efficiency Lock">
                             ${p.permanentMode === 'efficiency' ? 'Eco-Locked' : 'EcoQoS'}
                         </button>
-                        <button class="btn-act btn-act-danger" onclick="executeKill(${p.pid}, '${safeName}', false)" title="End PID">
+                        <button class="btn-act btn-act-danger" data-action="kill" data-pid="${p.pid}" data-name="${attrName}" data-tree="false" title="End PID">
                             End
                         </button>
-                        <button class="btn-act btn-act-danger" onclick="executeKill(${p.pid}, '${safeName}', true)" title="End Tree">
+                        <button class="btn-act btn-act-danger" data-action="kill" data-pid="${p.pid}" data-name="${attrName}" data-tree="true" title="End Tree">
                             Tree
                         </button>
                     `;
                 } else {
                     actionControls += `
-                        <button class="btn-act btn-act-danger" disabled title="Process not running" style="opacity: 0.35; cursor: not-allowed; pointer-events: none;">
-                            End
-                        </button>
-                        <button class="btn-act btn-act-danger" disabled title="Process not running" style="opacity: 0.35; cursor: not-allowed; pointer-events: none;">
-                            Tree
-                        </button>
+                        <button class="btn-act btn-act-danger" disabled title="Process not running">End</button>
+                        <button class="btn-act btn-act-danger" disabled title="Process not running">Tree</button>
                     `;
                 }
 
-                const rowClickAttr = isRunning ? `onclick="inspectProcessByPid(${p.pid})"` : `style="cursor: default;"`;
+                const rowAttr = isRunning ? `data-pid="${p.pid}"` : 'style="cursor: default;"';
 
-                return `
-                    <tr class="${rowClass}" ${rowClickAttr}>
+                rowsHtml[i] = `
+                    <tr class="${rowClass}" ${rowAttr}>
                         <td>
                             <div class="cell-entity">
                                 <div class="status-glyph ${glyphClass}"></div>
                                 <div class="entity-name-col">
                                     <div class="entity-title-row">
-                                        <span style="font-weight: 500;">${p.name}</span>
+                                        <span style="font-weight: 500;">${attrName}</span>
                                         ${serviceTag}
                                     </div>
                                     ${subDesc}
                                 </div>
                             </div>
                         </td>
-                        <td class="tabular-val" style="color: var(--text-muted);">${isRunning ? p.pid : '-'}</td>
+                        <td class="tabular-val" style="color: var(--text-muted);">${isRunning ? `${(p.cpuPercent || 0).toFixed(1)}%` : '-'}</td>
                         <td>${ramCell}</td>
                         <td class="tabular-val" style="color: var(--text-muted);">${cpuDisplay}</td>
                         <td style="color: var(--text-muted); font-size: 11px; font-weight: 500;">${prioDisplay}</td>
                         <td>${policyString}</td>
-                        <td onclick="event.stopPropagation()">
+                        <td>
                             <div class="action-cluster">
                                 ${actionControls}
                             </div>
                         </td>
                     </tr>
                 `;
-            }).join('');
+            }
+
+            tbody.innerHTML = rowsHtml.join('');
         }
 
+        // Single delegated event listener for table rows & action buttons
+        document.getElementById('ledgerBody').addEventListener('click', (e) => {
+            const btn = e.target.closest('button[data-action]');
+            if (btn) {
+                e.stopPropagation();
+                if (btn.disabled) return;
+                const action = btn.getAttribute('data-action');
+                if (action === 'policy') {
+                    const base = btn.getAttribute('data-base');
+                    const mode = btn.getAttribute('data-mode');
+                    const enabled = btn.getAttribute('data-enabled') === 'true';
+                    executePolicyToggle(base, mode, enabled);
+                } else if (action === 'kill') {
+                    const pid = parseInt(btn.getAttribute('data-pid'), 10);
+                    const name = btn.getAttribute('data-name');
+                    const closeAll = btn.getAttribute('data-tree') === 'true';
+                    executeKill(pid, name, closeAll);
+                }
+                return;
+            }
+
+            const row = e.target.closest('tr[data-pid]');
+            if (row) {
+                const pid = parseInt(row.getAttribute('data-pid'), 10);
+                if (Number.isFinite(pid)) inspectProcessByPid(pid);
+            }
+        });
+
         function inspectProcessByPid(pid) {
-            const proc = liveProcesses.find(p => p.pid === pid);
+            const proc = liveProcesses.find(p => p && p.pid === pid);
             if (proc) inspectProcess(proc);
         }
 
@@ -1565,11 +1635,11 @@
 
         function isProtectedApp(name) {
             if (!name) return false;
-            const lower = name.toLowerCase().trim().replace(/\.exe$/i, '');
+            const lower = normalizeRuleName(name);
             return PROTECTED_CORE.some(p => lower === p || lower.includes(p) || p.includes(lower));
         }
 
-        function inspectProcess(p) {
+        function inspectProcess(p, skipRender = false) {
             inspectedProc = p;
             document.getElementById('ledgerSplit').classList.add('has-inspector');
             const pane = document.getElementById('inspectorPane');
@@ -1577,10 +1647,10 @@
 
             const isProtected = isProtectedApp(p.baseName);
 
-            document.getElementById('inspName').innerHTML = `${p.name} ${isProtected ? '<span class="tag-capsule tag-norm" style="color: #38bdf8; border-color: rgba(56,189,248,0.3);">PROTECTED CORE</span>' : ''}`;
+            document.getElementById('inspName').innerHTML = `${escapeHtml(p.name)} ${isProtected ? '<span class="tag-capsule tag-norm" style="color: #38bdf8; border-color: rgba(56,189,248,0.3);">PROTECTED CORE</span>' : ''}`;
             document.getElementById('inspPid').innerText = p.pid;
             document.getElementById('inspRam').innerText = `${((p.ramMb || 0)).toFixed(1)} MB (${(((p.ramMb || 0)) / 1024).toFixed(2)} GB)`;
-            document.getElementById('inspCpu').innerText = `${(p.cpuSec || 0).toFixed(2)} total execution seconds`;
+            document.getElementById('inspCpu').innerText = `${(p.cpuPercent || 0).toFixed(1)}% (${(p.cpuSec || 0).toFixed(2)}s total)`;
             document.getElementById('inspPrio').innerText = `${p.priority}${p.permanentMode === 'normal' && p.priority === 'Idle' ? ' (App Self-Throttled)' : ''}`;
 
             const svcRow = document.getElementById('inspServiceRow');
@@ -1606,14 +1676,48 @@
                 banCard.style.opacity = '1';
             }
 
-            renderLedger();
+            if (!skipRender) renderLedger();
         }
 
-        function closeInspector() {
+        function closeInspector(skipRender = false) {
+            if (!inspectedProc) return;
             inspectedProc = null;
             document.getElementById('ledgerSplit').classList.remove('has-inspector');
             document.getElementById('inspectorPane').style.display = 'none';
-            renderLedger();
+            if (!skipRender) renderLedger();
+        }
+
+        function applyOptimisticRuleState(targetName, mode, willEnable) {
+            const normTarget = normalizeRuleName(targetName);
+            for (const p of (liveProcesses || [])) {
+                if (!p) continue;
+                if (normalizeRuleName(p.baseName) === normTarget) {
+                    if (mode === 'efficiency') {
+                        p.permanentMode = willEnable ? 'efficiency' : 'normal';
+                        p.isEfficiency = willEnable;
+                    }
+                    if (mode === 'auto_kill_on_close') p.isAutoKillOnClose = willEnable;
+                    if (mode === 'ban_from_background') p.isBannedFromBackground = willEnable;
+                }
+            }
+
+            if (systemRules) {
+                if (mode === 'auto_kill_on_close') {
+                    if (!systemRules.auto_kill_on_close) systemRules.auto_kill_on_close = [];
+                    if (!willEnable) {
+                        systemRules.auto_kill_on_close = systemRules.auto_kill_on_close.filter(r => normalizeRuleName(r) !== normTarget);
+                    } else if (!systemRules.auto_kill_on_close.some(r => normalizeRuleName(r) === normTarget)) {
+                        systemRules.auto_kill_on_close.push(normTarget);
+                    }
+                } else if (mode === 'ban_from_background') {
+                    if (!systemRules.ban_from_background) systemRules.ban_from_background = [];
+                    if (!willEnable) {
+                        systemRules.ban_from_background = systemRules.ban_from_background.filter(r => normalizeRuleName(r) !== normTarget);
+                    } else if (!systemRules.ban_from_background.some(r => normalizeRuleName(r) === normTarget)) {
+                        systemRules.ban_from_background.push(normTarget);
+                    }
+                }
+            }
         }
 
         async function toggleInspectorPolicy(mode) {
@@ -1641,40 +1745,7 @@
                 inspectedProc.isBannedFromBackground = willEnable;
             }
 
-            // Optimistic update of all matching items in table
-            const normTarget = (targetName || '').toLowerCase().replace(/\.exe$/i, '').trim();
-            for (const p of (liveProcesses || [])) {
-                if (!p) continue;
-                if ((p.baseName || '').toLowerCase().replace(/\.exe$/i, '').trim() === normTarget) {
-                    if (mode === 'efficiency') p.permanentMode = willEnable ? 'efficiency' : 'normal';
-                    if (mode === 'auto_kill_on_close') p.isAutoKillOnClose = willEnable;
-                    if (mode === 'ban_from_background') p.isBannedFromBackground = willEnable;
-                }
-            }
-
-            // Optimistic update of systemRules
-            if (systemRules) {
-                const cleanTarget = (targetName || '').toLowerCase().replace(/\.exe$/i, '').trim();
-                if (mode === 'auto_kill_on_close') {
-                    if (!systemRules.auto_kill_on_close) systemRules.auto_kill_on_close = [];
-                    if (!willEnable) {
-                        systemRules.auto_kill_on_close = systemRules.auto_kill_on_close.filter(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() !== cleanTarget);
-                    } else {
-                        if (!systemRules.auto_kill_on_close.some(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() === cleanTarget)) {
-                            systemRules.auto_kill_on_close.push(cleanTarget);
-                        }
-                    }
-                } else if (mode === 'ban_from_background') {
-                    if (!systemRules.ban_from_background) systemRules.ban_from_background = [];
-                    if (!willEnable) {
-                        systemRules.ban_from_background = systemRules.ban_from_background.filter(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() !== cleanTarget);
-                    } else {
-                        if (!systemRules.ban_from_background.some(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() === cleanTarget)) {
-                            systemRules.ban_from_background.push(cleanTarget);
-                        }
-                    }
-                }
-            }
+            applyOptimisticRuleState(targetName, mode, willEnable);
             updateKPIs();
             renderLedger();
 
@@ -1709,43 +1780,10 @@
             if (typeof explicitEnabled === 'boolean') payload.enabled = explicitEnabled;
             const willEnable = payload.enabled !== undefined ? payload.enabled : true;
 
-            // Optimistic update of live processes
-            const normName = (name || '').toLowerCase().replace(/\.exe$/i, '').trim();
-            for (const p of (liveProcesses || [])) {
-                if (!p) continue;
-                if ((p.baseName || '').toLowerCase().replace(/\.exe$/i, '').trim() === normName) {
-                    if (mode === 'efficiency') p.permanentMode = willEnable ? 'efficiency' : 'normal';
-                    if (mode === 'auto_kill_on_close') p.isAutoKillOnClose = willEnable;
-                    if (mode === 'ban_from_background') p.isBannedFromBackground = willEnable;
-                }
-            }
+            applyOptimisticRuleState(name, mode, willEnable);
 
-            // Optimistic update of systemRules for instant feedback on synthesized rows
-            if (systemRules) {
-                const cleanTarget = (name || '').toLowerCase().replace(/\.exe$/i, '').trim();
-                if (mode === 'auto_kill_on_close') {
-                    if (!systemRules.auto_kill_on_close) systemRules.auto_kill_on_close = [];
-                    if (!willEnable) {
-                        systemRules.auto_kill_on_close = systemRules.auto_kill_on_close.filter(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() !== cleanTarget);
-                    } else {
-                        if (!systemRules.auto_kill_on_close.some(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() === cleanTarget)) {
-                            systemRules.auto_kill_on_close.push(cleanTarget);
-                        }
-                    }
-                } else if (mode === 'ban_from_background') {
-                    if (!systemRules.ban_from_background) systemRules.ban_from_background = [];
-                    if (!willEnable) {
-                        systemRules.ban_from_background = systemRules.ban_from_background.filter(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() !== cleanTarget);
-                    } else {
-                        if (!systemRules.ban_from_background.some(r => (r || '').toLowerCase().replace(/\.exe$/i, '').trim() === cleanTarget)) {
-                            systemRules.ban_from_background.push(cleanTarget);
-                        }
-                    }
-                }
-            }
-
-            if (inspectedProc && (inspectedProc.baseName || '').toLowerCase().replace(/\.exe$/i, '').trim() === normName) {
-                inspectProcess(inspectedProc);
+            if (inspectedProc && normalizeRuleName(inspectedProc.baseName) === normalizeRuleName(name)) {
+                inspectProcess(inspectedProc, true);
             }
             updateKPIs();
             renderLedger();
@@ -1775,7 +1813,7 @@
             const input = document.getElementById('newRuleTarget');
             const val = (input.value || '').trim();
             if (!val) return;
-            await executePolicyToggle(val, mode);
+            await executePolicyToggle(val, mode, true);
             input.value = '';
         }
 
@@ -1785,6 +1823,7 @@
         }
 
         async function executeKill(pid, name, closeAll) {
+            if (!Number.isFinite(Number(pid)) && !name) return;
             const descriptor = closeAll ? `tree [${name}]` : `PID ${pid}`;
             try {
                 const res = await fetch(API_BASE + '/api/process/kill', {
@@ -1793,7 +1832,11 @@
                     body: JSON.stringify({ pid, name, closeAll })
                 });
                 const data = await res.json();
-                notify(data.success ? `Terminated ${descriptor}` : `Notice: ${data.output}`);
+                if (!res.ok) {
+                    notify(data.error || data.message || 'Termination rejected');
+                    return;
+                }
+                notify(data.success ? `Terminated ${descriptor}` : `Notice: ${data.message || data.error || 'Unable to terminate'}`);
                 if (inspectedProc && inspectedProc.pid === pid) closeInspector();
                 setTimeout(refreshCoreData, 700);
             } catch (err) {
@@ -1808,9 +1851,17 @@
                 document.getElementById('filterInput').focus();
             }
             if (e.key === 'Escape') {
-                document.getElementById('filterInput').value = '';
-                closeInspector();
-                renderLedger();
+                const filterInput = document.getElementById('filterInput');
+                let changed = false;
+                if (filterInput && filterInput.value) {
+                    filterInput.value = '';
+                    changed = true;
+                }
+                if (inspectedProc) {
+                    closeInspector(true);
+                    changed = true;
+                }
+                if (changed) renderLedger();
             }
         });
 
@@ -1819,6 +1870,8 @@
 
         // R2 & R3 Elevation and Update Checkers
         async function checkSystemStatus() {
+            if (isCheckingStatus) return;
+            isCheckingStatus = true;
             try {
                 const res = await fetch(API_BASE + '/api/status');
                 if (!res.ok) return;
@@ -1826,6 +1879,11 @@
                 const banner = document.getElementById('elevationPrompt');
                 const btn = document.getElementById('btnElevate');
                 const badge = document.querySelector('.daemon-badge');
+                const verTag = document.getElementById('appVersionTag');
+                if (verTag && data.version) {
+                    verTag.textContent = `v${data.version} Kernel-Opt`;
+                }
+
                 if (data.elevated) {
                     isElevatedState = true;
                     if (banner) banner.style.display = 'none';
@@ -1835,7 +1893,19 @@
                         btn.style.opacity = '1';
                         btn.textContent = 'Relaunch as Administrator';
                     }
-                    if (badge) badge.innerHTML = '<div class="pulsing-node"></div> DAEMON ELEVATED';
+                    if (badge) {
+                        if (data.daemonRunning === false) {
+                            badge.style.color = 'var(--accent-amber)';
+                            badge.style.background = 'var(--accent-amber-faint)';
+                            badge.style.borderColor = 'var(--accent-amber-border)';
+                            badge.innerHTML = '<div class="pulsing-node" style="background: var(--accent-amber); box-shadow: 0 0 6px var(--accent-amber);"></div> DAEMON OFFLINE';
+                        } else {
+                            badge.style.color = 'var(--accent-emerald)';
+                            badge.style.background = 'var(--accent-emerald-faint)';
+                            badge.style.borderColor = 'var(--accent-emerald-border)';
+                            badge.innerHTML = '<div class="pulsing-node"></div> DAEMON ELEVATED';
+                        }
+                    }
                     if (elevationPollInterval) {
                         clearInterval(elevationPollInterval);
                         elevationPollInterval = null;
@@ -1852,9 +1922,17 @@
                             btn.textContent = 'Relaunch as Administrator';
                         }
                     }
-                    if (badge) badge.innerHTML = '<div class="pulsing-node" style="background: var(--accent-amber);"></div> UNPRIVILEGED';
+                    if (badge) {
+                        badge.style.color = 'var(--accent-amber)';
+                        badge.style.background = 'var(--accent-amber-faint)';
+                        badge.style.borderColor = 'var(--accent-amber-border)';
+                        badge.innerHTML = '<div class="pulsing-node" style="background: var(--accent-amber); box-shadow: 0 0 6px var(--accent-amber);"></div> UNPRIVILEGED';
+                    }
                 }
             } catch (e) { }
+            finally {
+                isCheckingStatus = false;
+            }
         }
 
         async function triggerElevation() {
@@ -1933,21 +2011,72 @@
         }
 
         async function applyUpdate() {
+            const btn = document.getElementById('btnApplyUpdate');
             try {
+                if (btn) {
+                    btn.disabled = true;
+                    btn.style.opacity = '0.6';
+                    btn.textContent = 'Downloading...';
+                }
                 notify('Downloading and staging update...');
-                await fetch(API_BASE + '/api/updates/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({}) });
-                const res = await fetch(API_BASE + '/api/updates/apply?dryRun=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dryRun: true }) });
+                const dlInit = await fetch(API_BASE + '/api/updates/download', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
+                if (!dlInit.ok) throw new Error('Failed to start update download');
+
+                // Poll download progress until completed (up to ~60s)
+                let completed = false;
+                for (let attempt = 0; attempt < 150; attempt++) {
+                    const stRes = await fetch(API_BASE + '/api/updates/download');
+                    if (stRes.ok) {
+                        const st = await stRes.json();
+                        if (btn && Number.isFinite(st.progress)) {
+                            btn.textContent = `Downloading ${st.progress}%...`;
+                        }
+                        if (st.status === 'completed') {
+                            completed = true;
+                            break;
+                        }
+                    }
+                    await new Promise(r => setTimeout(r, 400));
+                }
+                if (!completed) throw new Error('Update download timed out');
+
+                if (btn) btn.textContent = 'Applying...';
+                const res = await fetch(API_BASE + '/api/updates/apply', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ dryRun: false })
+                });
                 const data = await res.json();
-                notify(data.success ? 'Update staged. Ready to restart.' : data.error);
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || 'Failed to apply update');
+                }
+                notify(data.message || 'Applying update and restarting...');
             } catch (e) {
                 notify('Update error: ' + e.message);
+                if (btn) {
+                    btn.disabled = false;
+                    btn.style.opacity = '1';
+                    btn.textContent = 'Restart & Apply';
+                }
             }
         }
 
-        // Loop telemetry
-        setInterval(refreshCoreData, 3500);
-        setInterval(fetchSystemMemory, 5000);
-        setInterval(checkSystemStatus, 4000);
+        // Loop telemetry (paused automatically when tab is hidden)
+        setInterval(() => { if (!document.hidden) refreshCoreData(); }, 3500);
+        setInterval(() => { if (!document.hidden) fetchSystemMemory(); }, 5000);
+        setInterval(() => { if (!document.hidden) checkSystemStatus(); }, 4000);
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                refreshCoreData();
+                fetchSystemMemory();
+                checkSystemStatus();
+            }
+        });
 
         checkGatewayConnection();
         refreshCoreData();

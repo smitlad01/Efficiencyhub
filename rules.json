@@ -27,20 +27,26 @@
     "officeclicktorun",
     "xtuservice",
     "discord",
-    "nvdisplay.container",
     "nvcontainer",
     "antigravity ide",
     "powershell",
     "msedgewebview2",
-    "agy"
+    "agy",
+    "runtimebroker",
+    "msmpeng",
+    "mpdefendercoreservice",
+    "nissrv",
+    "defenderaiplatformhost",
+    "defendersessionhelper",
+    "node"
   ],
   "normal": [
     "chrome",
-    "brave",
     "code",
     "hp.omen.omencommandcenter",
+    "dwm",
     "svchost",
-    "dwm"
+    "nvdisplay.container"
   ],
   "auto_kill_on_close": [
     "discord",

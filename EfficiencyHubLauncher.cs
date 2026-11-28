@@ -14,6 +14,18 @@ namespace EfficiencyHub
         {
             try
             {
+                bool serverOnly = false;
+                if (args != null)
+                {
+                    foreach (string a in args)
+                    {
+                        if (string.Equals(a, "--server-only", StringComparison.OrdinalIgnoreCase))
+                        {
+                            serverOnly = true;
+                        }
+                    }
+                }
+
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
 
                 // 1. Guard against running from inside an unextracted ZIP (e.g. 7-Zip, WinRAR temp extraction)
@@ -37,10 +49,7 @@ namespace EfficiencyHub
 
                 string effectiveDir = Path.GetDirectoryName(serverScript);
 
-                // 2. Ensure AutoEfficiencyWatcher daemon is running
-                EnsureDaemonRunning(effectiveDir);
-
-                // 3. Ensure Node.js server.js is running and responding on port 5252
+                // 2. Ensure Node.js server.js is running and responding on port 5252 first
                 bool serverStarted = EnsureServerRunning(effectiveDir, serverScript);
                 if (!serverStarted)
                 {
@@ -55,8 +64,14 @@ namespace EfficiencyHub
                     return;
                 }
 
-                // 4. Open Web UI in default browser
-                Process.Start(new ProcessStartInfo("http://127.0.0.1:5252") { UseShellExecute = true });
+                // 3. Ensure AutoEfficiencyWatcher daemon is running (with --no-dashboard to prevent re-launching UI)
+                EnsureDaemonRunning(effectiveDir);
+
+                // 4. Open Web UI in default browser unless launched in --server-only mode
+                if (!serverOnly)
+                {
+                    using (Process browser = Process.Start(new ProcessStartInfo("http://127.0.0.1:5252") { UseShellExecute = true })) { }
+                }
             }
             catch (Exception ex)
             {
@@ -96,6 +111,10 @@ namespace EfficiencyHub
                 Process[] existing = Process.GetProcessesByName("AutoEfficiencyWatcher");
                 if (existing != null && existing.Length > 0)
                 {
+                    foreach (Process p in existing)
+                    {
+                        try { p.Dispose(); } catch { }
+                    }
                     return; // Already active
                 }
 
@@ -104,11 +123,12 @@ namespace EfficiencyHub
                 {
                     ProcessStartInfo psi = new ProcessStartInfo();
                     psi.FileName = daemonPath;
+                    psi.Arguments = "--no-dashboard";
                     psi.WorkingDirectory = Path.GetDirectoryName(daemonPath);
                     psi.UseShellExecute = false;
                     psi.CreateNoWindow = true;
                     psi.WindowStyle = ProcessWindowStyle.Hidden;
-                    Process.Start(psi);
+                    using (Process p = Process.Start(psi)) { }
                 }
             }
             catch { }
@@ -121,6 +141,7 @@ namespace EfficiencyHub
                 return true; // Already responsive
             }
 
+            Process nodeProc = null;
             try
             {
                 ProcessStartInfo psi = new ProcessStartInfo();
@@ -130,7 +151,7 @@ namespace EfficiencyHub
                 psi.UseShellExecute = false;
                 psi.CreateNoWindow = true;
                 psi.WindowStyle = ProcessWindowStyle.Hidden;
-                Process.Start(psi);
+                nodeProc = Process.Start(psi);
             }
             catch
             {
@@ -143,22 +164,42 @@ namespace EfficiencyHub
                     psi2.UseShellExecute = false;
                     psi2.CreateNoWindow = true;
                     psi2.WindowStyle = ProcessWindowStyle.Hidden;
-                    Process.Start(psi2);
+                    nodeProc = Process.Start(psi2);
                 }
                 catch { }
             }
 
-            // Poll for server readiness (up to 4.5 seconds)
-            for (int i = 0; i < 18; i++)
+            if (nodeProc == null)
             {
-                Thread.Sleep(250);
-                if (IsServerResponding())
-                {
-                    return true;
-                }
+                return IsServerResponding();
             }
 
-            return IsServerResponding();
+            try
+            {
+                // Poll for server readiness (up to 7.0 seconds)
+                for (int i = 0; i < 28; i++)
+                {
+                    Thread.Sleep(250);
+                    if (IsServerResponding())
+                    {
+                        return true;
+                    }
+                    try
+                    {
+                        if (nodeProc.HasExited)
+                        {
+                            break;
+                        }
+                    }
+                    catch { }
+                }
+
+                return IsServerResponding();
+            }
+            finally
+            {
+                try { nodeProc.Dispose(); } catch { }
+            }
         }
 
         static bool IsServerResponding()

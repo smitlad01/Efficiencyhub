@@ -9,6 +9,7 @@ using System.Security.Principal;
 using System.ServiceProcess;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Net;
 
 namespace AutoEfficiency {
     static class Program {
@@ -48,13 +49,20 @@ namespace AutoEfficiency {
         [DllImport("user32.dll", SetLastError = true)]
         static extern bool SetThreadDesktop(IntPtr hDesktop);
 
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern bool CloseDesktop(IntPtr hDesktop);
+
         const uint DESKTOP_ALL = 0x01FF;
 
         static void EnsureDefaultDesktopAttached() {
             try {
                 IntPtr hDesktop = OpenDesktop("Default", 0, false, DESKTOP_ALL);
                 if (hDesktop != IntPtr.Zero) {
-                    SetThreadDesktop(hDesktop);
+                    try {
+                        SetThreadDesktop(hDesktop);
+                    } finally {
+                        CloseDesktop(hDesktop);
+                    }
                 }
             } catch {}
         }
@@ -75,10 +83,26 @@ namespace AutoEfficiency {
             public uint StateMask;
         }
 
+        static readonly object LogLock = new object();
+        const long MaxLogBytes = 512 * 1024;
+
         static void Log(string msg) {
             try {
-                string logFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "watcher.log");
-                File.AppendAllText(logFile, string.Format("[{0:yyyy-MM-dd HH:mm:ss}] {1}\r\n", DateTime.Now, msg));
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string logFile = Path.Combine(baseDir, "watcher.log");
+                lock (LogLock) {
+                    if (File.Exists(logFile)) {
+                        var fi = new FileInfo(logFile);
+                        if (fi.Length >= MaxLogBytes) {
+                            string backupFile = Path.Combine(baseDir, "watcher.log.1");
+                            try {
+                                if (File.Exists(backupFile)) File.Delete(backupFile);
+                                File.Move(logFile, backupFile);
+                            } catch {}
+                        }
+                    }
+                    File.AppendAllText(logFile, string.Format("[{0:yyyy-MM-dd HH:mm:ss}] {1}\r\n", DateTime.Now, msg));
+                }
             } catch {}
         }
 
@@ -122,27 +146,54 @@ namespace AutoEfficiency {
             }
         }
 
+        static void EnsureGatewayDashboardLaunched() {
+            try {
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:5252/api/status");
+                req.Timeout = 400;
+                req.Method = "GET";
+                using (HttpWebResponse res = (HttpWebResponse)req.GetResponse()) {
+                    if (res.StatusCode == HttpStatusCode.OK) return;
+                }
+            } catch {
+                try {
+                    string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                    string launcher = Path.Combine(baseDir, "EfficiencyHub.exe");
+                    if (File.Exists(launcher)) {
+                        ProcessStartInfo psi = new ProcessStartInfo();
+                        psi.FileName = launcher;
+                        psi.WorkingDirectory = baseDir;
+                        psi.UseShellExecute = true;
+                        Process.Start(psi);
+                    }
+                } catch {}
+            }
+        }
+
+        static readonly HashSet<string> MissingOmenServices = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
         static void EnsureOmenServicesStarted() {
             string[] omenServices = new string[] { "HPOmenCap", "HPSysInfoCap", "HPAppHelperCap", "HPNetworkCap" };
             foreach (var svcName in omenServices) {
+                if (MissingOmenServices.Contains(svcName)) continue;
                 try {
-                    // Set startup to Automatic via sc.exe
-                    try {
-                        var psi = new ProcessStartInfo("sc.exe", "config " + svcName + " start= auto") {
-                            CreateNoWindow = true,
-                            UseShellExecute = false
-                        };
-                        using (var p = Process.Start(psi)) {
-                            p.WaitForExit(1000);
-                        }
-                    } catch {}
-
                     using (var sc = new ServiceController(svcName)) {
-                        if (sc.Status == ServiceControllerStatus.Stopped || sc.Status == ServiceControllerStatus.Paused) {
+                        var status = sc.Status;
+                        if (status == ServiceControllerStatus.Stopped || status == ServiceControllerStatus.Paused) {
+                            try {
+                                var psi = new ProcessStartInfo("sc.exe", "config " + svcName + " start= auto") {
+                                    CreateNoWindow = true,
+                                    UseShellExecute = false
+                                };
+                                using (var p = Process.Start(psi)) {
+                                    if (p != null) p.WaitForExit(1000);
+                                }
+                            } catch {}
                             sc.Start();
                             Log("Self-healed Omen hardware service: " + svcName);
                         }
                     }
+                } catch (InvalidOperationException) {
+                    MissingOmenServices.Add(svcName);
                 } catch (Exception ex) {
                     Log("Service " + svcName + " check error: " + ex.Message);
                 }
@@ -163,7 +214,7 @@ namespace AutoEfficiency {
 
         static readonly string[] ProtectedCoreApps = new string[] {
             "chrome", "brave", "msedge", "antigravity", "agy", "code", "explorer", "taskmgr",
-            "hpomencap", "hpsysinfocap", "hpapphelpercap", "omen", "hp.omen.omencommandcenter"
+            "hpomencap", "hpsysinfocap", "hpapphelpercap", "hp.omen.omencommandcenter"
         };
 
         static bool IsProtected(string name) {
@@ -189,6 +240,8 @@ namespace AutoEfficiency {
         static List<string> BanFromBackgroundRules = new List<string>();
         static DateTime LastRulesModTime = DateTime.MinValue;
         static string CurrentRulesPath = "";
+        static long LastRulesLength = -1;
+        static readonly List<FileSystemWatcher> ActiveWatchers = new List<FileSystemWatcher>();
 
         // Tracks app window state
         static Dictionary<string, bool> WindowWasActive = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
@@ -202,7 +255,7 @@ namespace AutoEfficiency {
         }
 
         static void NamedPipeServerLoop() {
-            Log("NamedPipeServerLoop started");
+            Log("NamedPipeServerLoop started (listening on EfficiencyHubSync)");
             while (true) {
                 try {
                     PipeSecurity pipeSecurity = new PipeSecurity();
@@ -219,7 +272,6 @@ namespace AutoEfficiency {
                         1024,
                         pipeSecurity)) {
 
-                        Log("NamedPipeServerStream listening on EfficiencyHubSync");
                         pipeServer.WaitForConnection();
                         try {
                             using (StreamReader reader = new StreamReader(pipeServer)) {
@@ -264,6 +316,7 @@ namespace AutoEfficiency {
                 fsw.Created += changeHandler;
                 fsw.Renamed += new RenamedEventHandler(OnRulesFileRenamed);
                 fsw.EnableRaisingEvents = true;
+                ActiveWatchers.Add(fsw);
             } catch (Exception ex) {
                 Log("Watcher error for " + dir + ": " + ex.Message);
             }
@@ -301,12 +354,13 @@ namespace AutoEfficiency {
 
         static List<string> ParseJsonArray(string json, string key) {
             var list = new List<string>();
-            var match = Regex.Match(json, "\"" + key + "\"\\s*:\\s*\\[([^\\]]*)\\]", RegexOptions.IgnoreCase);
+            var match = Regex.Match(json, "\"" + Regex.Escape(key) + "\"\\s*:\\s*\\[([^\\]]*)\\]", RegexOptions.IgnoreCase);
             if (match.Success) {
                 var items = Regex.Matches(match.Groups[1].Value, "\"([^\"]+)\"");
                 foreach (Match m in items) {
                     string val = m.Groups[1].Value.Trim().ToLowerInvariant();
-                    if (!string.IsNullOrEmpty(val)) list.Add(val);
+                    if (val.EndsWith(".exe")) val = val.Substring(0, val.Length - 4);
+                    if (!string.IsNullOrEmpty(val) && !list.Contains(val)) list.Add(val);
                 }
             }
             return list;
@@ -316,11 +370,14 @@ namespace AutoEfficiency {
             try {
                 if (!File.Exists(rulesPath)) return false;
                 var fi = new FileInfo(rulesPath);
-                if (fi.LastWriteTimeUtc == LastRulesModTime && string.Equals(rulesPath, CurrentRulesPath, StringComparison.OrdinalIgnoreCase)) {
+                if (fi.LastWriteTimeUtc == LastRulesModTime &&
+                    fi.Length == LastRulesLength &&
+                    string.Equals(rulesPath, CurrentRulesPath, StringComparison.OrdinalIgnoreCase)) {
                     return false;
                 }
 
                 LastRulesModTime = fi.LastWriteTimeUtc;
+                LastRulesLength = fi.Length;
                 CurrentRulesPath = rulesPath;
                 string json = File.ReadAllText(rulesPath);
 
@@ -356,7 +413,6 @@ namespace AutoEfficiency {
         static HashSet<int> GetPidsWithVisibleWindows() {
             var pids = new HashSet<int>();
             try {
-                EnsureDefaultDesktopAttached();
                 EnumWindows(delegate(IntPtr hWnd, IntPtr lParam) {
                     if (IsWindowVisible(hWnd) && GetWindowTextLength(hWnd) > 0) {
                         uint pid;
@@ -375,10 +431,30 @@ namespace AutoEfficiency {
                 Log("FATAL CRASH: " + (e.ExceptionObject != null ? e.ExceptionObject.ToString() : "unknown"));
             };
 
-            Process current = Process.GetCurrentProcess();
-            foreach (Process oldProc in Process.GetProcessesByName(current.ProcessName)) {
-                if (oldProc.Id != current.Id) {
-                    try { oldProc.Kill(); } catch {}
+            bool noDashboard = false;
+            if (args != null) {
+                foreach (string a in args) {
+                    if (string.Equals(a, "--no-dashboard", StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(a, "--from-launcher", StringComparison.OrdinalIgnoreCase)) {
+                        noDashboard = true;
+                    }
+                }
+            }
+
+            int currentPid;
+            string currentProcName;
+            using (Process current = Process.GetCurrentProcess()) {
+                currentPid = current.Id;
+                currentProcName = current.ProcessName;
+            }
+
+            foreach (Process oldProc in Process.GetProcessesByName(currentProcName)) {
+                try {
+                    if (oldProc.Id != currentPid) {
+                        try { oldProc.Kill(); } catch {}
+                    }
+                } finally {
+                    try { oldProc.Dispose(); } catch {}
                 }
             }
 
@@ -387,17 +463,21 @@ namespace AutoEfficiency {
             SetupFileSystemWatchers();
 
             string rulesPath = GetEffectiveRulesPath();
-            Log(string.Format("AutoEfficiencyWatcher started (PID {0}). Rules path: {1}", current.Id, rulesPath));
+            Log(string.Format("AutoEfficiencyWatcher started (PID {0}). Rules path: {1}", currentPid, rulesPath));
             LoadRules(rulesPath);
 
             // Initial self-heal of essential hardware services
             EnsureOmenServicesStarted();
+            if (!noDashboard) {
+                EnsureGatewayDashboardLaunched();
+            }
 
             var processedEffPids = new HashSet<int>();
             var processedNormPids = new HashSet<int>();
-            int loopIteration = 0;
+            DateTime lastServiceCheck = DateTime.UtcNow;
 
             while (true) {
+                Process[] procs = null;
                 try {
                     string effectivePath = GetEffectiveRulesPath();
                     bool rulesReloaded = LoadRules(effectivePath);
@@ -410,13 +490,14 @@ namespace AutoEfficiency {
                         AppFirstSeen.Clear();
                     }
 
-                    loopIteration++;
-                    // Periodically verify hardware services every 30 iterations (45 sec)
-                    if (loopIteration % 30 == 0) {
+                    DateTime now = DateTime.UtcNow;
+                    // Periodically verify hardware services every 60 seconds
+                    if ((now - lastServiceCheck).TotalSeconds >= 60) {
+                        lastServiceCheck = now;
                         EnsureOmenServicesStarted();
                     }
 
-                    Process[] procs = Process.GetProcesses();
+                    procs = Process.GetProcesses();
                     var livePids = new HashSet<int>();
                     var pidsWithWindows = GetPidsWithVisibleWindows();
 
@@ -436,7 +517,7 @@ namespace AutoEfficiency {
                                     UseShellExecute = false
                                 };
                                 using (var tp = Process.Start(psi)) {
-                                    tp.WaitForExit(1000);
+                                    if (tp != null) tp.WaitForExit(1000);
                                 }
                             } catch {}
                             try {
@@ -471,7 +552,7 @@ namespace AutoEfficiency {
                         }
                     }
 
-                    DateTime now = DateTime.UtcNow;
+                    now = DateTime.UtcNow;
 
                     // 3. AUTO-KILL ON CLOSE & BACKGROUND QUARANTINE
                     var terminationTargets = new HashSet<string>(AutoKillOnCloseRules, StringComparer.OrdinalIgnoreCase);
@@ -545,7 +626,7 @@ namespace AutoEfficiency {
                                         UseShellExecute = false
                                     };
                                     using (var tp = Process.Start(psi)) {
-                                        tp.WaitForExit(1000);
+                                        if (tp != null) tp.WaitForExit(1000);
                                     }
                                 } catch (Exception ex) {
                                     Log(string.Format("taskkill error on PID {0}: {1}", p.Id, ex.Message));
@@ -567,12 +648,17 @@ namespace AutoEfficiency {
                     processedNormPids.RemoveWhere(delegate(int pid) { return !livePids.Contains(pid); });
                 } catch (Exception ex) {
                     Log("Loop error: " + ex.Message);
+                } finally {
+                    if (procs != null) {
+                        foreach (var p in procs) {
+                            try { p.Dispose(); } catch {}
+                        }
+                    }
                 }
 
-                // Wait for wake signal (IPC reload or FileSystemWatcher) or timeout (300ms for sub-second response)
-                int waitTimeout = 300;
+                // Wait for wake signal (IPC reload or FileSystemWatcher) or adaptive timeout
+                int waitTimeout = WindowClosedTime.Count > 0 ? 250 : 500;
                 wakeSignal.WaitOne(waitTimeout);
-                Log("Woke from WaitOne");
             }
         }
     }
