@@ -1,30 +1,30 @@
-# EfficiencyHub
+# EfficiencyHub — Reduce CPU & RAM Usage and Control Windows Efficiency Mode (EcoQoS)
 
 <div align="center">
 
 ![EfficiencyHub Logo](https://raw.githubusercontent.com/smitlad01/Efficiencyhub/main/public/favicon.ico)
 
-### The Intelligent Windows Process Governor & True Exit Daemon
-**Automatically throttle background power hogs, eliminate ghost tray apps, and reclaim CPU & RAM without breaking your system.**
+### Open-Source Windows 11 & 10 Process Governor, RAM Trimmer, and Auto-Kill Daemon
+**Reduce background CPU and RAM usage, enable or disable Windows Efficiency Mode (EcoQoS) for any app, and auto-kill lingering tray processes without breaking your system.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform: Windows 10 | 11](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D6.svg?logo=windows)](SAFETY.md)
 [![Zero Telemetry](https://img.shields.io/badge/Telemetry-Zero%20(100%25%20Local)-brightgreen.svg)](PRIVACY.md)
 [![Security Policy](https://img.shields.io/badge/Security-Protected%20Core-emerald.svg)](SECURITY.md)
 [![Tests Passing](https://img.shields.io/badge/Tests-82%20Passing-success.svg)](tests/)
-[![GitHub Stars](https://img.shields.io/github/stars/smitlad01/Efficiencyhub?style=social)](https://github.com/smitlad01/Efficiencyhub.git)
+[![GitHub Stars](https://img.shields.io/github/stars/smitlad01/Efficiencyhub?style=social)](https://github.com/smitlad01/Efficiencyhub)
 
 <p align="center">
-  <a href="https://github.com/smitlad01/Efficiencyhub/raw/main/installer/Output/EfficiencyHub_Setup_v2.4.0.exe">
+  <a href="https://github.com/smitlad01/Efficiencyhub/releases/latest/download/EfficiencyHub_Setup_v2.4.0.exe">
     <img src="https://img.shields.io/badge/Download_Setup_.EXE-EfficiencyHub_v2.4.0-2ea44f?style=for-the-badge&logo=windows&logoColor=white" height="42" alt="Download EfficiencyHub Setup .exe" />
   </a>
 </p>
 <p align="center">
-  <b><a href="https://github.com/smitlad01/Efficiencyhub/raw/main/installer/Output/EfficiencyHub_Setup_v2.4.0.exe">⚡ Click Here to Download EfficiencyHub_Setup_v2.4.0.exe (Standalone Windows Installer)</a></b><br>
-  <sub>Standard Windows Setup • Pre-flight Permission Checks • Zero Telemetry • 1-Click Install</sub>
+  <b><a href="https://github.com/smitlad01/Efficiencyhub/releases/latest">⚡ Download EfficiencyHub v2.4.0 from GitHub Releases (Installer .exe & Portable .zip)</a></b><br>
+  <sub>Standard Windows Setup • Pre-flight Permission Checks • Zero Telemetry • 1-Click Install • <a href="https://smitlad01.github.io/Efficiencyhub/">Project Website</a></sub>
 </p>
 
-[Features](#features) • [Download Installer](#installation) • [How It Works](#how-it-works) • [Security & Safety](#security--system-safety) • [API](#api) • [Documentation](#documentation)
+[Features](#features) • [Efficiency Mode Guide](#how-to-enable-or-disable-efficiency-mode-ecoqos-for-any-app) • [Reduce CPU & RAM](#how-to-reduce-background-cpu--ram-usage) • [Installation](#installation) • [How It Works](#how-it-works) • [FAQ](#faq) • [API](#api)
 
 </div>
 
@@ -35,10 +35,10 @@
 Have you ever clicked the `X` button on Discord, Spotify, Steam, or heavy productivity tools, only to discover later in Task Manager that **6 to 12 background helper processes are still running**, eating 800+ MB of RAM and draining your laptop battery?
 
 - ❌ Most modern desktop apps (Electron, Chromium, Game Launchers) refuse to quit when closed, hiding silently in the system tray.
-- ❌ Windows Task Manager forces you to manually find and "End Task" every single time.
-- ❌ Background background updaters and telemetry workers frequently wake up CPU cores, causing micro-stutter in games.
+- ❌ Windows Task Manager forces you to manually find and "End Task" or toggle Efficiency Mode every single time an app restarts.
+- ❌ Background updaters and telemetry workers frequently wake up CPU cores, causing micro-stutter in games and draining battery.
 
-**EfficiencyHub fixes this permanently.** It runs quietly as an ultra-lightweight background daemon (<0.1% CPU) and gives you full control over your machine's hardware scheduling and application lifecycles.
+**EfficiencyHub fixes this permanently.** It runs quietly as an ultra-lightweight background daemon (<0.1% CPU) and gives you persistent control over Windows Efficiency Mode (EcoQoS), RAM working-set trimming, and application lifecycles.
 
 ---
 
@@ -46,7 +46,7 @@ Have you ever clicked the `X` button on Discord, Spotify, Steam, or heavy produc
 
 - ⚡ **Instant Auto-Kill on Window Close**: When you close a configured application by clicking its `X`, its entire lingering process tree is terminated in under **350ms**. No more ghost tray apps running in the background.
 - 🍃 **Hardware EcoQoS Throttling**: Automatically clamps designated background processes to Microsoft Windows EcoQoS (Efficiency Mode) and idle CPU scheduling, down-clocking execution to low-power efficiency cores.
-- 🛡️ **Immutable Protected Core**: Built-in, hardcoded guardrails prevent terminating or throttling essential OS components: **Windows Defender (`MsMpEng.exe`)**, **Explorer**, **Task Manager**, and active web browsers can never be harmed.
+- 🛡️ **Immutable Protected Core**: Built-in, hardcoded guardrails (`TerminationExcludes` & `ProtectedCoreApps`) prevent terminating or quarantining essential Windows OS processes (`explorer.exe`, `taskmgr.exe`, `csrss.exe`, `lsass.exe`, `svchost.exe`, `winlogon.exe`, `dwm.exe`, `services.exe`) and protected apps (`brave.exe`, `code.exe`).
 - 🚀 **Zero-Restart Real-Time Policy Sync**: Add, toggle, or remove process rules from the dashboard; changes take effect in milliseconds via a high-performance Windows Named Pipe IPC (`\\.\pipe\EfficiencyHubSync`) without restarting the app or daemon.
 - 📊 **Unified Process Ledger**: Persistent visibility over all active and stopped applications. Configure rules even when the target app is closed, with live status indicators and instant toggles.
 - 🔑 **One-Click UAC Elevation**: Smart permission verification detects whether administrative privileges are present and provides a single-click button to elevate via native Windows UAC.
@@ -69,13 +69,35 @@ Have you ever clicked the `X` button on Discord, Spotify, Steam, or heavy produc
 
 ---
 
+## How to Enable or Disable Efficiency Mode (EcoQoS) for Any App
+
+Unlike Windows Task Manager—which resets Efficiency Mode every time an application restarts—EfficiencyHub lets you persistently **enable or disable Windows Efficiency Mode (EcoQoS)** for any `.exe` on Windows 11 and Windows 10:
+
+1. **Enable Efficiency Mode (EcoQoS) persistently**: Add an app to the **EcoQoS / Efficiency** list in the EfficiencyHub dashboard (`http://127.0.0.1:5252`). Whenever that process runs, `AutoEfficiencyWatcher.exe` automatically applies `SetProcessInformation(ProcessPowerThrottling)` with `PROCESS_POWER_THROTTLING_EXECUTION_SPEED | PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION` and sets `IDLE_PRIORITY_CLASS` via `SetPriorityClass`.
+2. **Disable Efficiency Mode (EcoQoS) for any app**: Toggle the app back to **Normal Mode** (or remove the EcoQoS rule) in the dashboard. EfficiencyHub immediately clears the `ProcessPowerThrottling` flags via `SetProcessInformation` and restores `NORMAL_PRIORITY_CLASS` via `SetPriorityClass`—useful when Windows or another tool throttles a browser tab, IDE, or game helper you want at full speed.
+
+---
+
+## How to Reduce Background CPU & RAM Usage
+
+EfficiencyHub combines four non-destructive Win32 mechanisms to lower CPU utilization, stop battery drain, and reclaim idle RAM:
+
+- **Hardware CPU Throttling (`SetProcessInformation` + `SetPriorityClass`)**: Routes background Electron, launcher, and updater processes onto Windows Efficiency cores (E-cores) and lowers timer resolution wake-ups.
+- **Working-Set RAM Trimming (`EmptyWorkingSet` & `SetProcessWorkingSetSizeEx`)**: Safely trims unused memory pages from background processes back to the Windows standby list, freeing physical RAM for active apps without crashing or restarting them.
+- **Auto-Kill on Window Close (<350ms)**: Monitors `WinSta0\Default` window visibility and terminates lingering tray/helper trees as soon as you close the main window.
+- **Quarantine Spawn**: Immediately stops unwanted background updaters and telemetry helpers the moment they spawn.
+
+---
+
 ## How It Works
 
 EfficiencyHub is built on an elegant, decoupled dual-process architecture:
 
 1. **AutoEfficiencyWatcher (C# / Win32 Daemon)**:
    - Connects to Windows `WinSta0\Default` desktop station to monitor true window visibility.
-   - Enforces process priorities via documented Win32 APIs (`SetPriorityClass`, `IDLE_PRIORITY_CLASS`).
+   - Enables or disables Windows Efficiency Mode (EcoQoS) via `SetProcessInformation` (`kernel32.dll`, `ProcessPowerThrottling` / `PROCESS_POWER_THROTTLING_STATE` with `PROCESS_POWER_THROTTLING_EXECUTION_SPEED` and `PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION`).
+   - Enforces CPU scheduling priority via `SetPriorityClass` (`IDLE_PRIORITY_CLASS` / `NORMAL_PRIORITY_CLASS`).
+   - Reclaims idle memory via `EmptyWorkingSet` (`psapi.dll`) and `SetProcessWorkingSetSizeEx` (`kernel32.dll`).
    - Listens on `\\.\pipe\EfficiencyHubSync` for microsecond policy synchronization.
 2. **EfficiencyHub Server & Web Console (Node.js)**:
    - Hosts the localhost management console on `http://127.0.0.1:5252`.
@@ -86,30 +108,32 @@ EfficiencyHub is built on an elegant, decoupled dual-process architecture:
 
 ## Prerequisites
 
-- **Operating System**: Windows 10 or Windows 11 (64-bit recommended)
+- **Operating System**: Windows 10 or Windows 11 (64-bit)
 - **Runtime**: Microsoft .NET Framework 4.5 or higher (included by default on Windows 10/11)
-- **Node.js**: v16.0.0 or higher (required for server and web console)
+- **Node.js**: **v18.0.0 or higher** (required for the server and web console; **not bundled** in the installer—`EfficiencyHub_Setup_v2.4.0.exe` verifies `node -v` during pre-flight checks)
 
 ---
 
 ## Installation
 
 ### 🚀 Option 1: Direct Standalone Installer (.exe) — Recommended
-> ### [⬇️ **Download EfficiencyHub_Setup_v2.4.0.exe**](https://github.com/smitlad01/Efficiencyhub/raw/main/installer/Output/EfficiencyHub_Setup_v2.4.0.exe)
-> *(Direct download of compiled Windows installer executable • 2.1 MB)*
+> ### [⬇️ **Download EfficiencyHub_Setup_v2.4.0.exe**](https://github.com/smitlad01/Efficiencyhub/releases/latest/download/EfficiencyHub_Setup_v2.4.0.exe)
+> *(Official GitHub Releases download • Windows 10/11 x64 • [View all release assets](https://github.com/smitlad01/Efficiencyhub/releases/latest))*
 >
-> 1. Download **[`EfficiencyHub_Setup_v2.4.0.exe`](https://github.com/smitlad01/Efficiencyhub/raw/main/installer/Output/EfficiencyHub_Setup_v2.4.0.exe)**.
-> 2. Right-click and choose **Run as administrator** (pre-flight checks ensure required Windows permissions, .NET 4.5+, and Node.js are present before proceeding).
-> 3. Finish the wizard: EfficiencyHub will automatically configure the background daemon and launch the dashboard.
+> 1. Ensure **Node.js v18+** is installed from [nodejs.org](https://nodejs.org).
+> 2. Download **[`EfficiencyHub_Setup_v2.4.0.exe`](https://github.com/smitlad01/Efficiencyhub/releases/latest/download/EfficiencyHub_Setup_v2.4.0.exe)**.
+> 3. Right-click and choose **Run as administrator** (pre-flight checks verify Administrator privileges, .NET Framework 4.5+, and Node.js v18+ before installing).
+> 4. Finish the wizard: EfficiencyHub will automatically configure the background daemon and launch the dashboard.
 
 ---
 
 ### 📦 Option 2: Portable Zero-Install (.zip)
-> ### [⬇️ **Download EfficiencyHub-v2.4.0-portable.zip**](https://github.com/smitlad01/Efficiencyhub/raw/main/installer/Output/EfficiencyHub-v2.4.0-portable.zip)
+> ### [⬇️ **Download EfficiencyHub-v2.4.0-portable.zip**](https://github.com/smitlad01/Efficiencyhub/releases/latest/download/EfficiencyHub-v2.4.0-portable.zip)
 > *(Extract & Run anywhere • Zero installation • Bypasses Windows Smart App Control)*
 >
-> 1. Download and extract **`EfficiencyHub-v2.4.0-portable.zip`**.
-> 2. Double-click **`EfficiencyHub.exe`** to start all services and open the live dashboard.
+> 1. Ensure **Node.js v18+** is installed from [nodejs.org](https://nodejs.org) (not bundled in the portable `.zip`).
+> 2. Download and extract **`EfficiencyHub-v2.4.0-portable.zip`** from [GitHub Releases](https://github.com/smitlad01/Efficiencyhub/releases/latest).
+> 3. Double-click **`EfficiencyHub.exe`** to start all services and open the live dashboard.
 
 ---
 
@@ -120,14 +144,16 @@ irm https://raw.githubusercontent.com/smitlad01/Efficiencyhub/main/install.ps1 |
 
 ---
 
-### 🛡️ Windows Smart App Control & SmartScreen Guide
-Like many newly published open-source tools without $400/yr commercial EV certificates, Windows 11 may show a SmartScreen or Smart App Control banner:
-- **If SmartScreen shows *"Windows protected your PC"***: Click **More info** ➔ **Run anyway**.
-- **If Windows 11 Smart App Control blocks the downloaded `.exe`**:
-  1. In Downloads, right-click `EfficiencyHub_Setup_v2.4.0.exe` ➔ **Properties**.
-  2. Check **Unblock** at the bottom of the General tab ➔ Click **Apply**.
-  3. Or simply use **Option 2 (Portable ZIP)** or **Option 3 (PowerShell)**.
-- **Antivirus Transparency (25/26 Clean)**: EfficiencyHub uses 100% standard Win32 EcoQoS & .NET APIs. Full details are documented in [SAFETY.md](SAFETY.md).
+### 🛡️ Verification, SHA-256 Checksums & SmartScreen Guide
+
+Verify the integrity of every release binary locally before running (`Get-FileHash <file> -Algorithm SHA256` in PowerShell):
+
+| Release Asset | SHA-256 Checksum | VirusTotal |
+| :--- | :--- | :--- |
+| `EfficiencyHub_Setup_v2.4.0.exe` | `9E6890E499C6887717C3B817FA95AE5C97CAB47B3FBD6348E2ADD71C1A87E0AE` | [Inspect on VirusTotal](https://www.virustotal.com/gui/file/9E6890E499C6887717C3B817FA95AE5C97CAB47B3FBD6348E2ADD71C1A87E0AE) |
+| `EfficiencyHub-v2.4.0-portable.zip` | `98C342DFD904DFB2B6154DA9171E39F224C91314107CC15D7F5EAB01139286F1` | [Inspect on VirusTotal](https://www.virustotal.com/gui/file/98C342DFD904DFB2B6154DA9171E39F224C91314107CC15D7F5EAB01139286F1) |
+
+EfficiencyHub uses 100% documented Win32 APIs (`SetProcessInformation`, `SetPriorityClass`, `EmptyWorkingSet`, `SetProcessWorkingSetSizeEx`) with zero kernel drivers. Because open-source releases are not signed with a commercial EV certificate, Windows 11 SmartScreen or Smart App Control may prompt on first run—click **More info ➔ Run anyway**, unblock the `.exe` in **Properties**, or use **Option 2 (Portable ZIP)**. Full AV heuristic details and self-compilation instructions are documented in [SAFETY.md](SAFETY.md).
 
 ---
 
@@ -197,6 +223,25 @@ EfficiencyHub provides a fast, localhost-only REST API bound to `127.0.0.1:5252`
 | `/api/updates/check` | `GET` | Queries GitHub Releases API for newer version tags. |
 | `/api/updates/download`| `POST`| Downloads official update executable in the background. |
 | `/api/updates/apply` | `POST` | Stages and verifies downloaded release assets for installation. |
+
+---
+
+## FAQ
+
+### How do I permanently enable or disable Windows Efficiency Mode (EcoQoS) for an app?
+Windows Task Manager only applies Efficiency Mode until the process exits. EfficiencyHub persists your choice per executable name (`discord.exe`, `chrome.exe`, `spotify.exe`, etc.) and automatically calls `SetProcessInformation(ProcessPowerThrottling)` and `SetPriorityClass` whenever the app launches—letting you either enforce EcoQoS or explicitly disable it to restore normal CPU scheduling.
+
+### How does EfficiencyHub reduce CPU and RAM usage safely?
+EfficiencyHub reduces CPU usage by shifting background apps to `IDLE_PRIORITY_CLASS` and Windows EcoQoS (`PROCESS_POWER_THROTTLING_EXECUTION_SPEED | PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION`), and reclaims unused RAM via `EmptyWorkingSet` and `SetProcessWorkingSetSizeEx` without terminating active foreground work or installing kernel drivers.
+
+### Does EfficiencyHub require Node.js to be installed?
+Yes. `EfficiencyHub_Setup_v2.4.0.exe` does not bundle Node.js; it checks for **Node.js v18+** and **.NET Framework 4.5+** during installation.
+
+### Can EfficiencyHub accidentally kill critical Windows system processes?
+No. EfficiencyHub enforces hardcoded `TerminationExcludes` and `ProtectedCoreApps` lists in `AutoEfficiencyWatcher.cs` and `server.js` that block terminating or quarantining `explorer.exe`, `taskmgr.exe`, `csrss.exe`, `lsass.exe`, `svchost.exe`, `winlogon.exe`, `dwm.exe`, `services.exe`, `brave.exe`, and `code.exe`.
+
+### Is EfficiencyHub free and private?
+Yes. EfficiencyHub is 100% open source under the MIT License, runs strictly on `127.0.0.1:5252`, and sends zero telemetry.
 
 ---
 

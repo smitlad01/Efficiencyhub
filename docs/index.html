@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EfficiencyHub — Reduce CPU &amp; RAM Usage | Enable or Disable Windows Efficiency Mode (EcoQoS)</title>
+  <meta name="description" content="Open-source Windows 11 &amp; 10 process governor to reduce CPU and RAM usage, persistently enable or disable Efficiency Mode (EcoQoS) for any app, trim working-set memory, and auto-kill background tray apps." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://smitlad01.github.io/Efficiencyhub/" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="EfficiencyHub" />
+  <meta property="og:title" content="EfficiencyHub — Reduce CPU &amp; RAM Usage &amp; Control Windows Efficiency Mode (EcoQoS)" />
+  <meta property="og:description" content="Persistently enable or disable Windows Efficiency Mode (EcoQoS), trim background RAM with EmptyWorkingSet, and auto-kill ghost tray apps on Windows 11/10." />
+  <meta property="og:url" content="https://smitlad01.github.io/Efficiencyhub/" />
+
+  <!-- Schema.org SoftwareApplication -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "EfficiencyHub",
+    "operatingSystem": "Windows 10, Windows 11",
+    "applicationCategory": "UtilitiesApplication",
+    "softwareVersion": "2.4.0",
+    "license": "https://opensource.org/licenses/MIT",
+    "author": {
+      "@type": "Person",
+      "name": "Smit Lad"
+    },
+    "url": "https://smitlad01.github.io/Efficiencyhub/",
+    "downloadUrl": "https://github.com/smitlad01/Efficiencyhub/releases/latest",
+    "codeRepository": "https://github.com/smitlad01/Efficiencyhub",
+    "description": "Open-source Windows 11 and 10 process governor that reduces background CPU and RAM usage, persistently enables or disables Efficiency Mode (EcoQoS) via SetProcessInformation, trims memory via EmptyWorkingSet and SetProcessWorkingSetSizeEx, and auto-kills lingering tray processes.",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+
+  <!-- Schema.org FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "How do I permanently enable or disable Windows Efficiency Mode (EcoQoS) for any app?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Windows Task Manager resets Efficiency Mode every time an app restarts. EfficiencyHub persists your rule per executable and calls the Win32 SetProcessInformation(ProcessPowerThrottling) and SetPriorityClass APIs whenever the app launches, allowing you to persistently enable EcoQoS or disable it to restore normal CPU scheduling."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does EfficiencyHub reduce CPU and RAM usage safely?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "EfficiencyHub reduces CPU usage using SetProcessInformation (ProcessPowerThrottling / EcoQoS) and SetPriorityClass (IDLE_PRIORITY_CLASS), and trims idle RAM back to the Windows standby list using EmptyWorkingSet and SetProcessWorkingSetSizeEx without kernel drivers or process crashes."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does the EfficiencyHub installer bundle Node.js?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. EfficiencyHub_Setup_v2.4.0.exe checks for Node.js v18+ and .NET Framework 4.5+ during installation, so Node.js v18 or higher must be installed."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can EfficiencyHub accidentally kill critical Windows system processes?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "No. EfficiencyHub includes hardcoded TerminationExcludes and ProtectedCoreApps lists that block terminating or quarantining explorer.exe, taskmgr.exe, csrss.exe, lsass.exe, svchost.exe, winlogon.exe, dwm.exe, services.exe, brave.exe, and code.exe."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Is EfficiencyHub free and private?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. EfficiencyHub is 100% open source under the MIT License, binds strictly to 127.0.0.1:5252, and sends zero telemetry."
+        }
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3fb950;
+      --link: #58a6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 960px; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+    header { border-bottom: 1px solid var(--border); padding-bottom: 2rem; margin-bottom: 2rem; }
+    h1 { font-size: 2rem; line-height: 1.25; margin: 0 0 0.75rem; }
+    h2 { font-size: 1.4rem; margin: 2.25rem 0 0.75rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+    h3 { font-size: 1.1rem; margin: 1.25rem 0 0.4rem; }
+    p, li { color: var(--text); }
+    .subtitle { color: var(--muted); font-size: 1.05rem; margin-bottom: 1.25rem; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+    .btn {
+      display: inline-block;
+      padding: 0.65rem 1.1rem;
+      border-radius: 6px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .btn-primary { background: #238636; border-color: #2ea043; color: #fff; }
+    .btn:hover { text-decoration: none; filter: brightness(1.1); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.15rem; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #21262d;
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 0.75rem; font-size: 0.92rem; }
+    th, td { border: 1px solid var(--border); padding: 0.55rem 0.7rem; text-align: left; word-break: break-word; }
+    th { background: var(--surface); }
+    footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>EfficiencyHub — Reduce CPU &amp; RAM Usage and Control Windows Efficiency Mode (EcoQoS)</h1>
+      <p class="subtitle">
+        Free, open-source (MIT) Windows 11 &amp; 10 process governor. Persistently enable or disable Efficiency Mode (EcoQoS) for any app, trim idle RAM, and auto-kill lingering background tray processes—100% locally with zero telemetry.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/smitlad01/Efficiencyhub/releases/latest">Download Latest Release (v2.4.0)</a>
+        <a class="btn" href="https://github.com/smitlad01/Efficiencyhub">View Source on GitHub</a>
+        <a class="btn" href="https://github.com/smitlad01/Efficiencyhub/blob/main/SAFETY.md">Safety &amp; Win32 Transparency</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>Core Features</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Persistent EcoQoS Control</h3>
+          <p>Automatically enable or disable Windows Efficiency Mode for any executable—no more resetting rules in Task Manager on every launch.</p>
+        </div>
+        <div class="card">
+          <h3>Safe RAM Working-Set Trimming</h3>
+          <p>Reclaims idle memory from background Electron, browser, and launcher processes without crashing or restarting them.</p>
+        </div>
+        <div class="card">
+          <h3>Auto-Kill on Window Close</h3>
+          <p>Terminates lingering background helper trees in under 350ms when you close the main application window.</p>
+        </div>
+        <div class="card">
+          <h3>Immutable Protected Core</h3>
+          <p>Hardcoded guardrails protect <code>explorer.exe</code>, <code>taskmgr.exe</code>, <code>csrss.exe</code>, <code>lsass.exe</code>, <code>svchost.exe</code>, and critical Windows OS processes.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>How to Enable or Disable Efficiency Mode (EcoQoS) for Any App</h2>
+      <ol>
+        <li>Open the EfficiencyHub dashboard at <code>http://127.0.0.1:5252</code>.</li>
+        <li>Enter any process name (such as <code>discord</code>, <code>spotify</code>, <code>steam</code>, or <code>chrome</code>) and choose <strong>Enforce EcoQoS</strong> to permanently enable Efficiency Mode.</li>
+        <li>To <strong>disable Efficiency Mode</strong> and restore full performance, toggle the app back to <strong>Normal Mode</strong>—EfficiencyHub clears the throttling flags and restores <code>NORMAL_PRIORITY_CLASS</code> immediately.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>How to Reduce Background CPU &amp; RAM Usage (Native Win32 APIs)</h2>
+      <p>EfficiencyHub operates strictly in userland using documented Microsoft Windows APIs—no kernel drivers, no DLL injection, and no registry hacks:</p>
+      <ul>
+        <li><code>SetProcessInformation</code> (<code>kernel32.dll</code>): Applies or clears <code>ProcessPowerThrottling</code> (<code>PROCESS_POWER_THROTTLING_EXECUTION_SPEED | PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION</code>) to route background apps to low-power E-cores.</li>
+        <li><code>SetPriorityClass</code> (<code>kernel32.dll</code>): Switches processes between <code>IDLE_PRIORITY_CLASS</code> and <code>NORMAL_PRIORITY_CLASS</code>.</li>
+        <li><code>EmptyWorkingSet</code> (<code>psapi.dll</code>) &amp; <code>SetProcessWorkingSetSizeEx</code> (<code>kernel32.dll</code>): Trims unused memory pages from idle background apps back to the Windows standby list.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Prerequisites &amp; Release Verification</h2>
+      <ul>
+        <li><strong>OS</strong>: Windows 10 or Windows 11 (64-bit)</li>
+        <li><strong>.NET Framework</strong>: 4.5 or higher (built into Windows 10/11)</li>
+        <li><strong>Node.js</strong>: v18.0.0 or higher (required; not bundled in the installer)</li>
+      </ul>
+      <table>
+        <thead>
+          <tr>
+            <th>Release Asset</th>
+            <th>SHA-256 Checksum</th>
+            <th>VirusTotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="https://github.com/smitlad01/Efficiencyhub/releases/latest/download/EfficiencyHub_Setup_v2.4.0.exe">EfficiencyHub_Setup_v2.4.0.exe</a></td>
+            <td><code>9E6890E499C6887717C3B817FA95AE5C97CAB47B3FBD6348E2ADD71C1A87E0AE</code></td>
+            <td><a href="https://www.virustotal.com/gui/file/9E6890E499C6887717C3B817FA95AE5C97CAB47B3FBD6348E2ADD71C1A87E0AE">Inspect</a></td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/smitlad01/Efficiencyhub/releases/latest/download/EfficiencyHub-v2.4.0-portable.zip">EfficiencyHub-v2.4.0-portable.zip</a></td>
+            <td><code>98C342DFD904DFB2B6154DA9171E39F224C91314107CC15D7F5EAB01139286F1</code></td>
+            <td><a href="https://www.virustotal.com/gui/file/98C342DFD904DFB2B6154DA9171E39F224C91314107CC15D7F5EAB01139286F1">Inspect</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Frequently Asked Questions (FAQ)</h2>
+      <h3>How do I permanently enable or disable Windows Efficiency Mode (EcoQoS) for an app?</h3>
+      <p>Task Manager resets Efficiency Mode when an app closes. EfficiencyHub saves your rule per executable and calls <code>SetProcessInformation(ProcessPowerThrottling)</code> and <code>SetPriorityClass</code> automatically whenever the process runs.</p>
+
+      <h3>How does EfficiencyHub reduce CPU and RAM usage safely?</h3>
+      <p>It clamps background CPU scheduling via <code>SetProcessInformation</code> and <code>SetPriorityClass</code> and trims unused memory pages with <code>EmptyWorkingSet</code> and <code>SetProcessWorkingSetSizeEx</code>—without kernel drivers.</p>
+
+      <h3>Does EfficiencyHub require Node.js?</h3>
+      <p>Yes. <code>EfficiencyHub_Setup_v2.4.0.exe</code> does not bundle Node.js and checks for Node.js v18+ during setup.</p>
+
+      <h3>Can EfficiencyHub kill critical Windows OS processes?</h3>
+      <p>No. Hardcoded <code>TerminationExcludes</code> and <code>ProtectedCoreApps</code> lists block terminating or quarantining <code>explorer.exe</code>, <code>taskmgr.exe</code>, <code>csrss.exe</code>, <code>lsass.exe</code>, <code>svchost.exe</code>, <code>winlogon.exe</code>, <code>dwm.exe</code>, <code>services.exe</code>, <code>brave.exe</code>, and <code>code.exe</code>.</p>
+
+      <h3>Is EfficiencyHub free and private?</h3>
+      <p>Yes. EfficiencyHub is 100% open source under the MIT License, runs strictly on <code>127.0.0.1:5252</code>, and sends zero telemetry.</p>
+    </section>
+
+    <footer>
+      <p>
+        EfficiencyHub is open-source software licensed under the <a href="https://github.com/smitlad01/Efficiencyhub/blob/main/LICENSE">MIT License</a>.
+        <a href="https://github.com/smitlad01/Efficiencyhub">GitHub Repository</a> •
+        <a href="https://github.com/smitlad01/Efficiencyhub/releases/latest">Releases</a> •
+        <a href="https://github.com/smitlad01/Efficiencyhub/blob/main/PRIVACY.md">Privacy</a> •
+        <a href="https://github.com/smitlad01/Efficiencyhub/blob/main/SECURITY.md">Security</a>
+      </p>
+    </footer>
+  </main>
+</body>
+</html>
