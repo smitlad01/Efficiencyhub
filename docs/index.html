@@ -92,7 +92,7 @@
         "name": "How does EfficiencyHub reduce CPU and RAM usage safely?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "EfficiencyHub reduces CPU usage using SetProcessInformation (ProcessPowerThrottling / EcoQoS) and SetPriorityClass (IDLE_PRIORITY_CLASS), and trims idle RAM back to the Windows standby list using EmptyWorkingSet and SetProcessWorkingSetSizeEx without kernel drivers or process crashes."
+          "text": "EfficiencyHub helps reduce CPU usage using SetProcessInformation (ProcessPowerThrottling / EcoQoS) and SetPriorityClass (IDLE_PRIORITY_CLASS), and trims idle RAM usage back to the Windows standby list using EmptyWorkingSet and SetProcessWorkingSetSizeEx without kernel drivers or process crashes."
         }
       },
       {
@@ -100,7 +100,7 @@
         "name": "Does the EfficiencyHub installer bundle Node.js?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "No. EfficiencyHub_Setup_v2.4.0.exe checks for Node.js v18+ and .NET Framework 4.5+ during installation, so Node.js v18 or higher must be installed."
+          "text": "No. EfficiencyHub_Setup_v2.4.0.exe does not bundle Node.js; it checks for Node.js v18+ and .NET Framework 4.5+ during installation, so Node.js v18 or higher must be installed."
         }
       },
       {
@@ -264,20 +264,20 @@
 
     <section>
       <h2>Frequently Asked Questions (FAQ)</h2>
-      <h3>How do I permanently enable or disable Windows Efficiency Mode (EcoQoS) for an app?</h3>
-      <p>Task Manager resets Efficiency Mode when an app closes. EfficiencyHub saves your rule per executable and calls <code>SetProcessInformation(ProcessPowerThrottling)</code> and <code>SetPriorityClass</code> automatically whenever the process runs.</p>
+      <h3>How do I permanently enable or disable Windows Efficiency Mode (EcoQoS) for any app?</h3>
+      <p>Windows Task Manager resets Efficiency Mode every time an app restarts. EfficiencyHub persists your rule per executable and calls the Win32 <code>SetProcessInformation(ProcessPowerThrottling)</code> and <code>SetPriorityClass</code> APIs whenever the app launches, allowing you to persistently enable EcoQoS or disable it to restore normal CPU scheduling.</p>
 
       <h3>How does EfficiencyHub reduce CPU and RAM usage safely?</h3>
-      <p>It clamps background CPU scheduling via <code>SetProcessInformation</code> and <code>SetPriorityClass</code> and trims unused memory pages with <code>EmptyWorkingSet</code> and <code>SetProcessWorkingSetSizeEx</code>—without kernel drivers.</p>
+      <p>EfficiencyHub helps reduce CPU usage using <code>SetProcessInformation</code> (<code>ProcessPowerThrottling</code> / EcoQoS) and <code>SetPriorityClass</code> (<code>IDLE_PRIORITY_CLASS</code>), and trims idle RAM usage back to the Windows standby list using <code>EmptyWorkingSet</code> and <code>SetProcessWorkingSetSizeEx</code> without kernel drivers or process crashes.</p>
 
-      <h3>Does EfficiencyHub require Node.js?</h3>
-      <p>Yes. <code>EfficiencyHub_Setup_v2.4.0.exe</code> does not bundle Node.js and checks for Node.js v18+ during setup.</p>
+      <h3>Does the EfficiencyHub installer bundle Node.js?</h3>
+      <p>No. <code>EfficiencyHub_Setup_v2.4.0.exe</code> does not bundle Node.js; it checks for Node.js v18+ and .NET Framework 4.5+ during installation, so Node.js v18 or higher must be installed.</p>
 
-      <h3>Can EfficiencyHub kill critical Windows OS processes?</h3>
-      <p>No. Hardcoded <code>TerminationExcludes</code> and <code>ProtectedCoreApps</code> lists block terminating or quarantining <code>explorer.exe</code>, <code>taskmgr.exe</code>, <code>csrss.exe</code>, <code>lsass.exe</code>, <code>svchost.exe</code>, <code>winlogon.exe</code>, <code>dwm.exe</code>, <code>services.exe</code>, <code>brave.exe</code>, and <code>code.exe</code>.</p>
+      <h3>Can EfficiencyHub accidentally kill critical Windows system processes?</h3>
+      <p>No. EfficiencyHub includes hardcoded <code>TerminationExcludes</code> and <code>ProtectedCoreApps</code> lists that block terminating or quarantining <code>explorer.exe</code>, <code>taskmgr.exe</code>, <code>csrss.exe</code>, <code>lsass.exe</code>, <code>svchost.exe</code>, <code>winlogon.exe</code>, <code>dwm.exe</code>, <code>services.exe</code>, <code>brave.exe</code>, and <code>code.exe</code>.</p>
 
       <h3>Is EfficiencyHub free and private?</h3>
-      <p>Yes. EfficiencyHub is 100% open source under the MIT License, runs strictly on <code>127.0.0.1:5252</code>, and sends zero telemetry.</p>
+      <p>Yes. EfficiencyHub is 100% open source under the MIT License, binds strictly to <code>127.0.0.1:5252</code>, and sends zero telemetry.</p>
     </section>
 
     <footer>

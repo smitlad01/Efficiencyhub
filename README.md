@@ -167,7 +167,7 @@ EfficiencyHub uses 100% documented Win32 APIs (`SetProcessInformation`, `SetPrio
 
 ### Option 5: Run Directly from Source
 ```cmd
-git clone https://github.com/smitlad01/Efficiencyhub.git
+git clone https://github.com/smitlad01/Efficiencyhub
 cd Efficiencyhub
 npm install
 node server.js

@@ -80,7 +80,7 @@ node server.js
 
 ---
 
-## 4. System Stability & Safety Guarantees
+## 5. System Stability & Safety Guarantees
 
 EfficiencyHub is engineered with failure-safe design principles:
 
