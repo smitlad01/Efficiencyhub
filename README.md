@@ -2,10 +2,12 @@
 
 <div align="center">
 
-![EfficiencyHub Logo](https://raw.githubusercontent.com/smitlad01/Efficiencyhub/main/public/favicon.ico)
+![EfficiencyHub Logo](https://raw.githubusercontent.com/smitlad01/Efficiencyhub/main/docs/icon.png)
 
-### Open-Source Windows 11 & 10 Process Governor, RAM Trimmer, and Auto-Kill Daemon
-**Reduce background CPU and RAM usage, enable or disable Windows Efficiency Mode (EcoQoS) for any app, and auto-kill lingering tray processes without breaking your system.**
+### Efficiency Hub (EfficiencyHub) — Open-Source Windows 11 & 10 Process Governor, RAM Trimmer, and Auto-Kill Daemon
+**Reduce CPU usage and RAM usage, persistently enable or disable Efficiency Mode for any app (Windows EcoQoS), and auto-kill lingering tray processes without breaking your system.**
+
+<sub>Built by **Smit Lad** (`smitlad01`) • `smitlad01 EfficiencyHub` • Official Website: [https://smitlad01.github.io/Efficiencyhub/](https://smitlad01.github.io/Efficiencyhub/)</sub>
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform: Windows 10 | 11](https://img.shields.io/badge/Platform-Windows%2010%20%7C%2011%20(x64)-0078D6.svg?logo=windows)](SAFETY.md)
@@ -142,6 +144,12 @@ EfficiencyHub is built on an elegant, decoupled dual-process architecture:
 irm https://raw.githubusercontent.com/smitlad01/Efficiencyhub/main/install.ps1 | iex
 ```
 
+### 📦 Option 4: Winget (`SmitLad.EfficiencyHub`)
+```powershell
+winget install SmitLad.EfficiencyHub
+```
+*(Submitted in [`microsoft/winget-pkgs#493747`](https://github.com/microsoft/winget-pkgs/pull/493747) — requires Node.js v18+ dependency `OpenJS.NodeJS.LTS`.)*
+
 ---
 
 ### 🛡️ Verification, SHA-256 Checksums & SmartScreen Guide
@@ -157,7 +165,7 @@ EfficiencyHub uses 100% documented Win32 APIs (`SetProcessInformation`, `SetPrio
 
 ---
 
-### Option 4: Run Directly from Source
+### Option 5: Run Directly from Source
 ```cmd
 git clone https://github.com/smitlad01/Efficiencyhub.git
 cd Efficiencyhub
@@ -274,6 +282,7 @@ Distributed under the **MIT License**. See [LICENSE](LICENSE) for more informati
 
 <div align="center">
 
-**[EfficiencyHub on GitHub](https://github.com/smitlad01/Efficiencyhub.git)** • Developed with care for peak PC performance.
+**[EfficiencyHub (Efficiency Hub) on GitHub](https://github.com/smitlad01/Efficiencyhub)** • **[Official Website](https://smitlad01.github.io/Efficiencyhub/)** • **[v2.4.0 Release](https://github.com/smitlad01/Efficiencyhub/releases/tag/v2.4.0)**<br>
+<sub>Maintained by **Smit Lad (`smitlad01`)** — `smitlad01 EfficiencyHub` • Developed with care for peak PC performance.</sub>
 
 </div>

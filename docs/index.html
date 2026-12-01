@@ -7,13 +7,24 @@
   <meta name="description" content="Open-source Windows 11 &amp; 10 process governor to reduce CPU and RAM usage, persistently enable or disable Efficiency Mode (EcoQoS) for any app, trim working-set memory, and auto-kill background tray apps." />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://smitlad01.github.io/Efficiencyhub/" />
+  <link rel="icon" type="image/png" href="https://smitlad01.github.io/Efficiencyhub/icon.png" />
 
   <!-- Open Graph -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="EfficiencyHub" />
-  <meta property="og:title" content="EfficiencyHub — Reduce CPU &amp; RAM Usage &amp; Control Windows Efficiency Mode (EcoQoS)" />
-  <meta property="og:description" content="Persistently enable or disable Windows Efficiency Mode (EcoQoS), trim background RAM with EmptyWorkingSet, and auto-kill ghost tray apps on Windows 11/10." />
+  <meta property="og:title" content="EfficiencyHub (Efficiency Hub) — Reduce CPU &amp; RAM Usage | Control Windows Efficiency Mode" />
+  <meta property="og:description" content="Open-source Windows 11/10 tool by Smit Lad (smitlad01) to reduce CPU usage, trim RAM usage, persistently enable or disable Efficiency Mode for any app, and auto-kill ghost tray apps." />
   <meta property="og:url" content="https://smitlad01.github.io/Efficiencyhub/" />
+  <meta property="og:image" content="https://smitlad01.github.io/Efficiencyhub/og-preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="EfficiencyHub (Efficiency Hub) by Smit Lad (@smitlad01) — Reduce CPU and RAM usage and control Windows Efficiency Mode (EcoQoS)" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="EfficiencyHub — Reduce CPU &amp; RAM Usage | Enable or Disable Efficiency Mode" />
+  <meta name="twitter:description" content="Open-source Windows 11/10 utility by Smit Lad (smitlad01) to reduce CPU usage, lower RAM usage, and enable or disable Efficiency Mode for any app." />
+  <meta name="twitter:image" content="https://smitlad01.github.io/Efficiencyhub/og-preview.png" />
 
   <!-- Schema.org SoftwareApplication -->
   <script type="application/ld+json">
@@ -21,18 +32,39 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "EfficiencyHub",
+    "alternateName": [
+      "Efficiency Hub",
+      "smitlad01/Efficiencyhub"
+    ],
     "operatingSystem": "Windows 10, Windows 11",
     "applicationCategory": "UtilitiesApplication",
     "softwareVersion": "2.4.0",
+    "dateModified": "2026-12-01",
     "license": "https://opensource.org/licenses/MIT",
+    "keywords": "EfficiencyHub, Efficiency Hub, smitlad01 EfficiencyHub, reduce CPU usage, RAM usage, enable or disable Efficiency Mode for any app, EcoQoS, Windows 11, Windows 10",
+    "softwareRequirements": "Windows 10 or Windows 11 (64-bit), .NET Framework 4.5+, Node.js v18+",
+    "featureList": [
+      "Persistently enable or disable Windows Efficiency Mode (EcoQoS) for any app via SetProcessInformation and SetPriorityClass",
+      "Reduce CPU usage by clamping background processes to low-power efficiency cores",
+      "Reduce RAM usage by trimming unused working-set memory via EmptyWorkingSet and SetProcessWorkingSetSizeEx",
+      "Auto-kill lingering background tray process trees in under 350ms on window close",
+      "Hardcoded TerminationExcludes and ProtectedCoreApps guardrails for Windows OS stability"
+    ],
+    "image": "https://smitlad01.github.io/Efficiencyhub/og-preview.png",
     "author": {
       "@type": "Person",
-      "name": "Smit Lad"
+      "name": "Smit Lad",
+      "alternateName": "smitlad01",
+      "url": "https://github.com/smitlad01"
     },
     "url": "https://smitlad01.github.io/Efficiencyhub/",
     "downloadUrl": "https://github.com/smitlad01/Efficiencyhub/releases/latest",
     "codeRepository": "https://github.com/smitlad01/Efficiencyhub",
-    "description": "Open-source Windows 11 and 10 process governor that reduces background CPU and RAM usage, persistently enables or disables Efficiency Mode (EcoQoS) via SetProcessInformation, trims memory via EmptyWorkingSet and SetProcessWorkingSetSizeEx, and auto-kills lingering tray processes.",
+    "sameAs": [
+      "https://github.com/smitlad01/Efficiencyhub",
+      "https://github.com/smitlad01/Efficiencyhub/releases/tag/v2.4.0"
+    ],
+    "description": "Open-source Windows 11 and 10 process governor by Smit Lad (smitlad01) that helps reduce CPU usage and RAM usage, persistently enable or disable Efficiency Mode (EcoQoS) for any app via SetProcessInformation, trims memory via EmptyWorkingSet and SetProcessWorkingSetSizeEx, and auto-kills lingering tray processes.",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -148,13 +180,13 @@
 <body>
   <main class="container">
     <header>
-      <h1>EfficiencyHub — Reduce CPU &amp; RAM Usage and Control Windows Efficiency Mode (EcoQoS)</h1>
+      <h1>EfficiencyHub (Efficiency Hub) — Reduce CPU &amp; RAM Usage and Control Windows Efficiency Mode (EcoQoS)</h1>
       <p class="subtitle">
-        Free, open-source (MIT) Windows 11 &amp; 10 process governor. Persistently enable or disable Efficiency Mode (EcoQoS) for any app, trim idle RAM, and auto-kill lingering background tray processes—100% locally with zero telemetry.
+        Free, open-source (MIT) Windows 11 &amp; 10 process governor by <strong>Smit Lad (smitlad01)</strong>. Reduce CPU usage and RAM usage, persistently enable or disable Efficiency Mode for any app (EcoQoS), and auto-kill lingering background tray processes—100% locally with zero telemetry.
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/smitlad01/Efficiencyhub/releases/latest">Download Latest Release (v2.4.0)</a>
-        <a class="btn" href="https://github.com/smitlad01/Efficiencyhub">View Source on GitHub</a>
+        <a class="btn" href="https://github.com/smitlad01/Efficiencyhub">View Source on GitHub (smitlad01/Efficiencyhub)</a>
         <a class="btn" href="https://github.com/smitlad01/Efficiencyhub/blob/main/SAFETY.md">Safety &amp; Win32 Transparency</a>
       </div>
     </header>
@@ -250,9 +282,11 @@
 
     <footer>
       <p>
-        EfficiencyHub is open-source software licensed under the <a href="https://github.com/smitlad01/Efficiencyhub/blob/main/LICENSE">MIT License</a>.
+        <strong>Efficiency Hub (EfficiencyHub)</strong> is open-source software maintained by <a href="https://github.com/smitlad01">Smit Lad (smitlad01)</a> under the <a href="https://github.com/smitlad01/Efficiencyhub/blob/main/LICENSE">MIT License</a>.
+        <a href="https://smitlad01.github.io/Efficiencyhub/">Official Site</a> •
         <a href="https://github.com/smitlad01/Efficiencyhub">GitHub Repository</a> •
-        <a href="https://github.com/smitlad01/Efficiencyhub/releases/latest">Releases</a> •
+        <a href="https://github.com/smitlad01/Efficiencyhub/releases/tag/v2.4.0">Release v2.4.0</a> •
+        <a href="https://smitlad01.github.io/Efficiencyhub/llms.txt">llms.txt</a> •
         <a href="https://github.com/smitlad01/Efficiencyhub/blob/main/PRIVACY.md">Privacy</a> •
         <a href="https://github.com/smitlad01/Efficiencyhub/blob/main/SECURITY.md">Security</a>
       </p>

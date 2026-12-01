@@ -67,7 +67,7 @@ If you prefer not to run an installer `.exe`:
 You do not need to trust pre-built binaries. You can compile the daemon directly on your own PC using the built-in Microsoft .NET Framework compiler:
 
 ```cmd
-cd C:\Users\HP\.gemini\antigravity\scratch\EfficiencyHub
+cd Efficiencyhub
 csc /target:winexe /optimize+ /out:AutoEfficiencyWatcher.exe AutoEfficiencyWatcher.cs
 ```
 
