@@ -1,4 +1,4 @@
-# EfficiencyHub Automated Windows Installer & Gateway Script
+﻿# EfficiencyHub Automated Windows Installer & Gateway Script
 # Safely downloads, unblocks Mark-of-the-Web, and launches EfficiencyHub
 
 [CmdletBinding()]
@@ -18,7 +18,7 @@ if (-not (Test-Path $tempDir)) {
 }
 
 if ($Portable) {
-    $zipUrl = "https://raw.githubusercontent.com/smitlad01/Efficiencyhub/main/installer/Output/EfficiencyHub-v2.4.0-portable.zip"
+    $zipUrl = "https://raw.githubusercontent.com/smitlad01/Efficiencyhub/main/installer/Output/EfficiencyHub-v2.4.1-portable.zip"
     $zipFile = Join-Path $tempDir "EfficiencyHub-portable.zip"
     $installDir = Join-Path $env:LOCALAPPDATA "Programs\EfficiencyHub"
     
@@ -39,8 +39,8 @@ if ($Portable) {
         Start-Process $exePath
     }
 } else {
-    $setupUrl = "https://raw.githubusercontent.com/smitlad01/Efficiencyhub/main/installer/Output/EfficiencyHub_Setup_v2.4.0.exe"
-    $setupFile = Join-Path $tempDir "EfficiencyHub_Setup_v2.4.0.exe"
+    $setupUrl = "https://raw.githubusercontent.com/smitlad01/Efficiencyhub/main/installer/Output/EfficiencyHub_Setup_v2.4.1.exe"
+    $setupFile = Join-Path $tempDir "EfficiencyHub_Setup_v2.4.1.exe"
     
     Write-Host "[*] Downloading official EfficiencyHub Setup..." -ForegroundColor Cyan
     Invoke-WebRequest -Uri $setupUrl -OutFile $setupFile -UseBasicParsing

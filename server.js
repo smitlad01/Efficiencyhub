@@ -7,7 +7,7 @@ const net = require('net');
 const { exec, execSync, execFile, spawn } = require('child_process');
 
 const PORT = 5252;
-const VERSION = '2.4.0';
+const VERSION = '2.4.1';
 const PUBLIC_DIR = path.resolve(__dirname, 'public');
 const RULES_PATH = path.join(__dirname, 'rules.json');
 const APPDATA_RULES_PATH = path.join(
